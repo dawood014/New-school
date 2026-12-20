@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: #eef6ff;
+    --color-brand-100: #d9eaff;
+    --color-brand-500: #2563eb;
+    --color-brand-600: #1d4ed8;
+    --color-brand-700: #1e40af;
+    --color-ink: #0f172a;
+}
+
+body {
+    background: #f4f7fb;
+    color: #0f172a;
+}
+
+.erp-card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+}
+
+.erp-input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+}
+
+.erp-btn {
+    @apply inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700;
+}
+
+.erp-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50;
+}
+
+.erp-table {
+    @apply min-w-full text-left text-sm;
+}
+
+.erp-table th {
+    @apply bg-slate-50 px-4 py-3 font-semibold text-slate-600;
+}
+
+.erp-table td {
+    @apply border-t border-slate-100 px-4 py-3 text-slate-700;
+}

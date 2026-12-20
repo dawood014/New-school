@@ -1,0 +1,75 @@
+body {
+    background: #f4f7fb;
+    color: #0f172a;
+    font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+.erp-card {
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.erp-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+}
+
+.erp-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.erp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    background: #2563eb;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.erp-btn:hover {
+    background: #1d4ed8;
+}
+
+.erp-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.erp-table {
+    min-width: 100%;
+    text-align: left;
+    font-size: 0.875rem;
+}
+
+.erp-table th {
+    background: #f8fafc;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.erp-table td {
+    border-top: 1px solid #f1f5f9;
+    padding: 0.75rem 1rem;
+    color: #334155;
+}

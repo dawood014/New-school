@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class UserController extends Controller
+{
+    public function index(): View
+    {
+        return view('users.index', [
+            'users' => User::query()->with('role')->latest()->paginate(20),
+            'roles' => Role::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'password' => ['required', 'string', 'min:6'],
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        User::query()->create($data);
+
+        return back()->with('success', 'User created.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'unique:users,email,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'password' => ['nullable', 'string', 'min:6'],
+            'status' => ['required', 'in:active,inactive'],
+        ]);
+
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+
+        $user->update($data);
+
+        return back()->with('success', 'User updated.');
+    }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        $user->delete();
+
+        return back()->with('success', 'User deleted.');
+    }
+
+    public function create(): View
+    {
+        return redirect()->route('users.index');
+    }
+
+    public function show(User $user): View
+    {
+        return redirect()->route('users.index');
+    }
+
+    public function edit(User $user): View
+    {
+        return redirect()->route('users.index');
+    }
+}
