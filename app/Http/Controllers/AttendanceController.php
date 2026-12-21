@@ -7,6 +7,8 @@ use App\Models\Attendance;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
+use App\Models\WhatsappMessage;
+use App\Services\WhatsApp\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +92,45 @@ class AttendanceController extends Controller
             }
         });
 
-        return back()->with('success', 'Attendance saved.');
+        $this->queueAbsenceNotices($data['attendance_date'], array_keys($data['records']));
+
+        return back()->with('success', 'Attendance saved. Absence notices, if any, were queued for WhatsApp approval.');
+    }
+
+    private function queueAbsenceNotices(string $date, array $studentIds): void
+    {
+        $whatsapp = app(WhatsAppService::class);
+        $absent = Attendance::query()
+            ->with('student.parentGuardian')
+            ->whereDate('attendance_date', $date)
+            ->whereIn('student_id', $studentIds)
+            ->where('status', 'absent')
+            ->get();
+
+        foreach ($absent as $record) {
+            $parent = $record->student?->parentGuardian;
+            if (! $parent?->phone) {
+                continue;
+            }
+
+            $alreadyQueued = WhatsappMessage::query()
+                ->where('related_type', Attendance::class)
+                ->where('related_id', $record->id)
+                ->exists();
+
+            if ($alreadyQueued) {
+                continue;
+            }
+
+            $whatsapp->queue([
+                'to_phone' => $parent->phone,
+                'recipient_name' => $parent->fullName(),
+                'category' => 'attendance',
+                'template' => 'attendance_absent',
+                'body' => $record->student?->fullName().' was marked absent on '.$date.'. Contact the school office if this is unexpected.',
+                'related_type' => Attendance::class,
+                'related_id' => $record->id,
+            ]);
+        }
     }
 }

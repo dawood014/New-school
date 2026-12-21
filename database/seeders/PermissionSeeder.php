@@ -34,6 +34,15 @@ class PermissionSeeder extends Seeder
             ['notices.manage', 'Manage notices', 'notices'],
             ['reports.view', 'View reports', 'reports'],
             ['users.manage', 'Manage users and roles', 'users'],
+            ['ai.assistant', 'Use AI software assistant', 'ai'],
+            ['ai.analytics', 'View AI student analytics', 'ai'],
+            ['ai.reports', 'Generate AI reports', 'ai'],
+            ['ai.fees', 'View AI fee intelligence', 'ai'],
+            ['ai.whatsapp', 'Manage WhatsApp AI integration', 'ai'],
+            ['ai.teacher', 'Use AI teacher assistant', 'ai'],
+            ['ai.settings', 'Manage AI settings', 'ai'],
+            ['online_exams.manage', 'Manage online examinations', 'ai'],
+            ['online_exams.take', 'Attempt online examinations', 'ai'],
         ];
 
         foreach ($permissions as [$slug, $name, $module]) {

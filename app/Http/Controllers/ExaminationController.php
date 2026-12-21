@@ -10,7 +10,9 @@ use App\Models\Mark;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\WhatsappMessage;
 use App\Services\ResultService;
+use App\Services\WhatsApp\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -148,7 +150,40 @@ class ExaminationController extends Controller
             'published_at' => now(),
         ]);
         $exam->update(['status' => 'published']);
+        $this->queueResultNotices($exam);
 
-        return back()->with('success', 'Results published.');
+        return back()->with('success', 'Results published. Parent WhatsApp summaries were queued for approval.');
+    }
+
+    private function queueResultNotices(Examination $exam): void
+    {
+        $whatsapp = app(WhatsAppService::class);
+        $results = ExamResult::query()->with('student.parentGuardian')->where('examination_id', $exam->id)->get();
+
+        foreach ($results as $result) {
+            $parent = $result->student?->parentGuardian;
+            if (! $parent?->phone) {
+                continue;
+            }
+
+            $alreadyQueued = WhatsappMessage::query()
+                ->where('related_type', ExamResult::class)
+                ->where('related_id', $result->id)
+                ->exists();
+
+            if ($alreadyQueued) {
+                continue;
+            }
+
+            $whatsapp->queue([
+                'to_phone' => $parent->phone,
+                'recipient_name' => $parent->fullName(),
+                'category' => 'result',
+                'template' => 'result_published',
+                'body' => 'Result published for '.$result->student?->fullName().' in '.$exam->name.': '.$result->percentage.'% ('.$result->grade.'). Sign in to the parent portal for the detailed mark sheet.',
+                'related_type' => ExamResult::class,
+                'related_id' => $result->id,
+            ]);
+        }
     }
 }

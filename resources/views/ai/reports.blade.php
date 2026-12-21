@@ -1,0 +1,46 @@
+@extends('layouts.app')
+@section('title', 'AI Report Generator')
+@section('content')
+    <form method="POST" action="{{ route('ai.reports.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
+        @csrf
+        <select class="erp-input" name="type" required>
+            <option value="student">Student progress report</option>
+            <option value="teacher">Teacher performance report</option>
+            <option value="attendance">Attendance report</option>
+            <option value="management">Management report</option>
+        </select>
+        <select class="erp-input" name="student_id">
+            <option value="">Student</option>
+            @foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->fullName() }}</option>@endforeach
+        </select>
+        <select class="erp-input" name="teacher_id">
+            <option value="">Teacher</option>
+            @foreach ($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->fullName() }}</option>@endforeach
+        </select>
+        <select class="erp-input" name="class_id">
+            <option value="">Class</option>
+            @foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach
+        </select>
+        <input class="erp-input" type="date" name="from">
+        <input class="erp-input" type="date" name="to">
+        <button class="erp-btn md:col-span-3">Generate report from live records</button>
+    </form>
+
+    <div class="erp-card overflow-hidden">
+        <table class="erp-table">
+            <thead><tr><th>Title</th><th>Type</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            @forelse ($reports as $report)
+                <tr>
+                    <td>{{ $report->title }}</td>
+                    <td>{{ ucfirst($report->type) }}</td>
+                    <td>{{ $report->created_at->format('d M Y H:i') }}</td>
+                    <td><a class="text-blue-600" href="{{ route('ai.reports.show', $report) }}">Preview</a></td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="py-8 text-center text-slate-500">No generated reports yet.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+@endsection

@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\ExamResult;
 use App\Models\FeeInvoice;
 use App\Models\Homework;
+use App\Models\OnlineExamResult;
 use App\Models\Student;
 use Illuminate\View\View;
 
@@ -40,7 +41,14 @@ class PortalController extends Controller
             ->latest()
             ->get();
 
-        return view('portal.results', compact('results', 'students'));
+        $onlineResults = OnlineExamResult::query()
+            ->with(['student', 'exam.subject'])
+            ->whereIn('student_id', $students->pluck('id'))
+            ->where('status', 'published')
+            ->latest()
+            ->get();
+
+        return view('portal.results', compact('results', 'students', 'onlineResults'));
     }
 
     public function fees(): View

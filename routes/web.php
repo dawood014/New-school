@@ -19,7 +19,21 @@ use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\AI\AiReportController;
+use App\Http\Controllers\AI\AiSettingsController;
+use App\Http\Controllers\AI\AnalyticsController;
+use App\Http\Controllers\AI\AssistantController;
+use App\Http\Controllers\AI\FeeIntelligenceController;
+use App\Http\Controllers\AI\LearningAssistantController;
+use App\Http\Controllers\AI\OnlineExamController;
+use App\Http\Controllers\AI\StudentExamController;
+use App\Http\Controllers\AI\TeacherAssistantController;
+use App\Http\Controllers\AI\WhatsAppController;
+use App\Http\Controllers\AI\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/whatsapp/webhook', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:whatsapp-webhook');
+Route::post('/whatsapp/webhook', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:whatsapp-webhook');
 
 Route::get('/', function () {
     return auth()->check()
@@ -161,4 +175,75 @@ Route::middleware('auth')->group(function () {
     Route::get('/portal/results', [PortalController::class, 'results'])->name('portal.results');
     Route::get('/portal/fees', [PortalController::class, 'fees'])->name('portal.fees');
     Route::get('/portal/homework', [PortalController::class, 'homework'])->name('portal.homework');
+
+    Route::middleware('permission:ai.assistant')->group(function () {
+        Route::get('/ai/assistant', [AssistantController::class, 'index'])->name('ai.assistant');
+        Route::get('/ai/assistant/widget', [AssistantController::class, 'widget'])->name('ai.assistant.widget');
+        Route::post('/ai/assistant', [AssistantController::class, 'store'])->middleware('throttle:ai')->name('ai.assistant.store');
+    });
+
+    Route::get('/ai/analytics', [AnalyticsController::class, 'index'])->middleware('permission:ai.analytics')->name('ai.analytics');
+
+    Route::middleware('permission:ai.reports')->group(function () {
+        Route::get('/ai/reports', [AiReportController::class, 'index'])->name('ai.reports');
+        Route::post('/ai/reports', [AiReportController::class, 'store'])->middleware('throttle:ai')->name('ai.reports.store');
+        Route::get('/ai/reports/{report}', [AiReportController::class, 'show'])->name('ai.reports.show');
+        Route::get('/ai/reports/{report}/pdf', [AiReportController::class, 'pdf'])->name('ai.reports.pdf');
+    });
+
+    Route::middleware('permission:ai.fees')->group(function () {
+        Route::get('/ai/fees', [FeeIntelligenceController::class, 'index'])->name('ai.fees');
+        Route::post('/ai/fees/{invoice}/remind', [FeeIntelligenceController::class, 'remind'])->name('ai.fees.remind');
+        Route::post('/ai/fees/reminders/{reminder}/approve', [FeeIntelligenceController::class, 'approveReminder'])->name('ai.fees.reminders.approve');
+    });
+
+    Route::middleware('permission:ai.whatsapp')->group(function () {
+        Route::get('/ai/whatsapp', [WhatsAppController::class, 'index'])->name('ai.whatsapp');
+        Route::post('/ai/whatsapp/settings', [WhatsAppController::class, 'updateSettings'])->name('ai.whatsapp.settings');
+        Route::post('/ai/whatsapp/messages/{message}/approve', [WhatsAppController::class, 'approve'])->name('ai.whatsapp.approve');
+        Route::post('/ai/whatsapp/ask', [WhatsAppController::class, 'ask'])->middleware('throttle:ai')->name('ai.whatsapp.ask');
+        Route::post('/ai/whatsapp/attendance-summary', [WhatsAppController::class, 'queueAttendanceSummary'])->name('ai.whatsapp.attendance');
+        Route::post('/ai/whatsapp/result-summaries', [WhatsAppController::class, 'queueResultSummaries'])->name('ai.whatsapp.results');
+    });
+
+    Route::middleware('permission:ai.teacher')->group(function () {
+        Route::get('/ai/teacher', [TeacherAssistantController::class, 'index'])->name('ai.teacher');
+        Route::post('/ai/teacher/lesson-plans', [TeacherAssistantController::class, 'lessonPlan'])->middleware('throttle:ai')->name('ai.teacher.lesson');
+        Route::post('/ai/teacher/lesson-plans/{plan}/approve', [TeacherAssistantController::class, 'approvePlan'])->name('ai.teacher.lesson.approve');
+        Route::post('/ai/teacher/questions', [TeacherAssistantController::class, 'generateQuestions'])->middleware('throttle:ai')->name('ai.teacher.questions');
+        Route::post('/ai/teacher/questions/manual', [TeacherAssistantController::class, 'storeQuestion'])->name('ai.teacher.questions.manual');
+        Route::put('/ai/teacher/questions/{question}', [TeacherAssistantController::class, 'updateQuestion'])->name('ai.teacher.questions.update');
+        Route::post('/ai/teacher/questions/{question}/approve', [TeacherAssistantController::class, 'approveQuestion'])->name('ai.teacher.questions.approve');
+    });
+
+    Route::middleware('permission:online_exams.manage')->group(function () {
+        Route::get('/online-exams', [OnlineExamController::class, 'index'])->name('online-exams.index');
+        Route::post('/online-exams', [OnlineExamController::class, 'store'])->name('online-exams.store');
+        Route::get('/online-exams/{onlineExam}', [OnlineExamController::class, 'show'])->name('online-exams.show');
+        Route::post('/online-exams/{onlineExam}/questions', [OnlineExamController::class, 'storeQuestion'])->name('online-exams.questions.store');
+        Route::post('/online-exams/{onlineExam}/import', [OnlineExamController::class, 'importBank'])->name('online-exams.import');
+        Route::post('/online-exams/{onlineExam}/generate', [OnlineExamController::class, 'generateQuestions'])->middleware('throttle:ai')->name('online-exams.generate');
+        Route::post('/online-exams/{onlineExam}/publish', [OnlineExamController::class, 'publish'])->name('online-exams.publish');
+        Route::get('/online-exams/{onlineExam}/attempts/{attempt}', [OnlineExamController::class, 'review'])->name('online-exams.review');
+        Route::post('/online-exams/{onlineExam}/answers/{answer}/mark', [OnlineExamController::class, 'markAnswer'])->name('online-exams.answers.mark');
+        Route::post('/online-exams/{onlineExam}/publish-results', [OnlineExamController::class, 'publishResults'])->name('online-exams.results.publish');
+        Route::get('/online-exams/{onlineExam}/pdf', [OnlineExamController::class, 'pdf'])->name('online-exams.pdf');
+    });
+
+    Route::middleware('permission:online_exams.take')->group(function () {
+        Route::get('/my-exams', [StudentExamController::class, 'index'])->name('my-exams.index');
+        Route::get('/my-exams/{onlineExam}', [StudentExamController::class, 'show'])->name('my-exams.show');
+        Route::post('/my-exams/{onlineExam}/start', [StudentExamController::class, 'start'])->name('my-exams.start');
+        Route::get('/my-exams/{onlineExam}/take', [StudentExamController::class, 'take'])->name('my-exams.take');
+        Route::post('/my-exams/{onlineExam}/answers', [StudentExamController::class, 'saveAnswer'])->name('my-exams.answers.save');
+        Route::post('/my-exams/{onlineExam}/submit', [StudentExamController::class, 'submit'])->name('my-exams.submit');
+    });
+
+    Route::middleware('permission:ai.settings')->group(function () {
+        Route::get('/ai/settings', [AiSettingsController::class, 'index'])->name('ai.settings');
+        Route::put('/ai/settings', [AiSettingsController::class, 'update'])->name('ai.settings.update');
+    });
+
+    Route::get('/ai/learning', [LearningAssistantController::class, 'index'])->name('ai.learning');
+    Route::post('/ai/learning', [LearningAssistantController::class, 'store'])->middleware('throttle:ai')->name('ai.learning.store');
 });

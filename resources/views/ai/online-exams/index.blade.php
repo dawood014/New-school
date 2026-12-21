@@ -1,0 +1,42 @@
+@extends('layouts.app')
+@section('title', 'Online Examinations')
+@section('content')
+    <form method="POST" action="{{ route('online-exams.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
+        @csrf
+        <input class="erp-input md:col-span-3" name="title" placeholder="Examination title" required>
+        <select class="erp-input" name="school_class_id">@foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach</select>
+        <select class="erp-input" name="section_id"><option value="">All sections</option>@foreach ($sections as $section)<option value="{{ $section->id }}">{{ $section->name }}</option>@endforeach</select>
+        <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>
+        <input class="erp-input" name="chapters" placeholder="Chapters">
+        <input class="erp-input" name="topics" placeholder="Topics">
+        <select class="erp-input" name="type"><option value="quiz">Quiz</option><option value="midterm">Midterm</option><option value="final">Final</option><option value="practice">Practice</option></select>
+        <input class="erp-input" type="date" name="exam_date" value="{{ now()->toDateString() }}" required>
+        <input class="erp-input" type="time" name="start_time" value="00:00" required>
+        <input class="erp-input" type="time" name="end_time" value="23:59" required>
+        <input class="erp-input" type="number" name="duration_minutes" value="30" min="5">
+        <input class="erp-input" type="number" name="passing_marks" value="10">
+        <textarea class="erp-input md:col-span-3" name="instructions" placeholder="Instructions for students"></textarea>
+        <button class="erp-btn md:col-span-3">Create draft examination</button>
+    </form>
+
+    <div class="erp-card overflow-hidden">
+        <table class="erp-table">
+            <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Window</th><th>Questions</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @forelse ($exams as $exam)
+                <tr>
+                    <td>{{ $exam->title }}</td>
+                    <td>{{ $exam->schoolClass?->name }} {{ $exam->section?->name }}</td>
+                    <td>{{ $exam->subject?->name }}</td>
+                    <td>{{ $exam->exam_date->format('d M Y') }} {{ substr($exam->start_time, 0, 5) }}-{{ substr($exam->end_time, 0, 5) }}</td>
+                    <td>{{ $exam->questions_count }}</td>
+                    <td>{{ ucfirst($exam->status) }}</td>
+                    <td><a class="text-blue-600" href="{{ route('online-exams.show', $exam) }}">Open</a></td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="py-8 text-center text-slate-500">No online examinations yet.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+@endsection

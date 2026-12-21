@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · {{ $schoolSetting->school_name ?? config('app.name') }}</title>
     @if (file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -39,12 +40,32 @@
                         ['reports.index', 'Reports', 'reports.view'],
                         ['users.index', 'Users & Roles', 'users.manage'],
                     ];
+                    $aiLinks = [
+                        ['ai.analytics', 'AI Student Analytics', 'ai.analytics'],
+                        ['ai.reports', 'AI Report Generator', 'ai.reports'],
+                        ['ai.fees', 'AI Fee Intelligence', 'ai.fees'],
+                        ['ai.whatsapp', 'WhatsApp AI Assistant', 'ai.whatsapp'],
+                        ['ai.teacher', 'AI Teacher Assistant', 'ai.teacher'],
+                        ['online-exams.index', 'Online Examinations', 'online_exams.manage'],
+                        ['my-exams.index', 'My Online Exams', 'online_exams.take'],
+                        ['ai.settings', 'AI Settings', 'ai.settings'],
+                    ];
                 @endphp
                 @foreach ($links as [$route, $label, $permission])
                     @if (auth()->user()->hasPermission($permission))
                         <a href="{{ route($route) }}" class="block rounded-xl px-3 py-2 {{ request()->routeIs(str_replace('.index', '', $route).'*') || request()->routeIs($route) ? 'bg-blue-600 text-white' : 'hover:bg-white/10' }}">{{ $label }}</a>
                     @endif
                 @endforeach
+
+                <div class="px-3 pt-4 text-xs uppercase tracking-wide text-slate-500">AI suite</div>
+                @foreach ($aiLinks as [$route, $label, $permission])
+                    @if (auth()->user()->hasPermission($permission) && ($route !== 'my-exams.index' || auth()->user()->hasRole('student')))
+                        <a href="{{ route($route) }}" class="block rounded-xl px-3 py-2 {{ request()->routeIs(str_replace('.index', '', $route).'*') || request()->routeIs($route) ? 'bg-blue-600 text-white' : 'hover:bg-white/10' }}">{{ $label }}</a>
+                    @endif
+                @endforeach
+                @if (auth()->user()->hasRole('student') && ($aiSettingsEnabled = \App\Models\AiSetting::query()->value('student_learning_enabled')))
+                    <a href="{{ route('ai.learning') }}" class="block rounded-xl px-3 py-2 hover:bg-white/10">AI Learning Help</a>
+                @endif
 
                 @if (auth()->user()->hasRole(['student', 'parent', 'teacher']))
                     <div class="px-3 pt-4 text-xs uppercase tracking-wide text-slate-500">Portal</div>
@@ -71,6 +92,11 @@
                                     <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
                                 @endif
                             @endforeach
+                            @foreach ($aiLinks as [$route, $label, $permission])
+                                @if (auth()->user()->hasPermission($permission) && ($route !== 'my-exams.index' || auth()->user()->hasRole('student')))
+                                    <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
+                                @endif
+                            @endforeach
                         </div>
                     </details>
                 </div>
@@ -86,7 +112,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 px-4 py-6 lg:px-8">
+            <main class="flex-1 px-4 py-6 pb-24 lg:px-8">
                 @if (session('success'))
                     <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
                 @endif
@@ -104,7 +130,11 @@
                 @endif
                 @yield('content')
             </main>
+            @stack('scripts')
         </div>
     </div>
+    @if (auth()->user()->hasPermission('ai.assistant'))
+        @include('ai.partials.assistant-widget')
+    @endif
 </body>
 </html>
