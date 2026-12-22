@@ -17,9 +17,11 @@ class ParentGuardianController extends Controller
         $parents = ParentGuardian::query()
             ->withCount('students')
             ->when($request->search, function ($query, $search) {
-                $query->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('first_name', 'like', "%{$search}%")
+                        ->orWhere('last_name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
             })
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->latest()

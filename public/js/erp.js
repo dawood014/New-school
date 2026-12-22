@@ -1,4 +1,17 @@
 (function () {
+    const mobileDrawer = document.getElementById('erp-mobile-drawer');
+    const mobileOpen = document.querySelector('[data-mobile-nav-open]');
+    function setMobileNav(open) {
+        if (!mobileDrawer || !mobileOpen) return;
+        mobileDrawer.hidden = !open;
+        mobileOpen.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+    }
+    mobileOpen?.addEventListener('click', function () { setMobileNav(true); });
+    document.querySelectorAll('[data-mobile-nav-close]').forEach(function (button) {
+        button.addEventListener('click', function () { setMobileNav(false); });
+    });
+
     const confirmModal = document.getElementById('erp-confirm-modal');
     const confirmText = document.getElementById('erp-confirm-text');
     const confirmOk = document.getElementById('erp-confirm-ok');
@@ -10,6 +23,16 @@
             if (menu === except) return;
             const dropdown = menu.querySelector('.erp-action-menu');
             if (dropdown) dropdown.hidden = true;
+            menu.classList.remove('is-open');
+        });
+    }
+
+    function closeProfileMenu() {
+        document.querySelectorAll('[data-profile-menu]').forEach(function (menu) {
+            const dropdown = menu.querySelector('.erp-profile-dropdown');
+            const toggle = menu.querySelector('[data-profile-toggle]');
+            if (dropdown) dropdown.hidden = true;
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
             menu.classList.remove('is-open');
         });
     }
@@ -42,18 +65,41 @@
             const dropdown = menu.querySelector('.erp-action-menu');
             const open = !dropdown.hidden;
             closeMenus();
+            closeProfileMenu();
             if (!open) {
                 menu.classList.add('is-open');
                 placeMenu(menu);
             }
             return;
         }
+        const profileToggle = event.target.closest('[data-profile-toggle]');
+        if (profileToggle) {
+            event.preventDefault();
+            const menu = profileToggle.closest('[data-profile-menu]');
+            const dropdown = menu.querySelector('.erp-profile-dropdown');
+            const open = dropdown && dropdown.hidden;
+            closeMenus();
+            closeProfileMenu();
+            if (open && dropdown) {
+                dropdown.hidden = false;
+                profileToggle.setAttribute('aria-expanded', 'true');
+                menu.classList.add('is-open');
+            }
+            return;
+        }
         if (!event.target.closest('.erp-action-menu')) {
             closeMenus();
         }
+        if (!event.target.closest('[data-profile-menu]')) {
+            closeProfileMenu();
+        }
     });
 
-    window.addEventListener('resize', function () { closeMenus(); });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeProfileMenu();
+    });
+
+    window.addEventListener('resize', function () { closeMenus(); closeProfileMenu(); });
     window.addEventListener('scroll', function () { closeMenus(); }, true);
 
     function openConfirm(message, form) {

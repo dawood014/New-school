@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'AI Report Generator')
+@section('title', 'Report Generation')
 @section('content')
     <form method="POST" action="{{ route('ai.reports.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
         @csrf

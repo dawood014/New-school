@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AiConversation;
 use App\Services\AI\OpenAIService;
 use App\Services\AI\SchoolAssistantService;
+use App\Support\PublicCopy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class AssistantController extends Controller
                 'answer' => $result['answer'],
                 'messages' => $result['conversation']->messages->map(fn ($message) => [
                     'role' => $message->role,
-                    'content' => $message->content,
+                    'content' => PublicCopy::clean($message->content),
                 ])->values(),
             ]);
         }
@@ -63,7 +64,7 @@ class AssistantController extends Controller
         return response()->json([
             'messages' => $conversation?->messages->map(fn ($message) => [
                 'role' => $message->role,
-                'content' => $message->content,
+                'content' => PublicCopy::clean($message->content),
             ])->values() ?? [],
         ]);
     }

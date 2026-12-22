@@ -2,6 +2,7 @@
     $payload = $report->payload ?? [];
     $type = $report->type;
     $summary = $report->summary;
+    $summary = \App\Support\PublicCopy::clean($summary ?? '');
     if (is_string($summary) && str_contains($summary, 'OpenAI is not configured')) {
         $summary = 'This report is calculated from stored school records.';
     }

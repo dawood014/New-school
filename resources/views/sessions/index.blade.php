@@ -13,7 +13,7 @@
         <table class="erp-table">
             <thead><tr><th>Name</th><th>Start</th><th>End</th><th>Current</th><th>Actions</th></tr></thead>
             <tbody>
-            @foreach ($sessions as $session)
+            @forelse ($sessions as $session)
                 <tr>
                     <td>{{ $session->name }}</td>
                     <td>{{ $session->start_date->format('d M Y') }}</td>
@@ -26,7 +26,9 @@
                         ]))" />
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr><td colspan="5" class="py-8 text-center text-slate-500">No academic sessions created yet.</td></tr>
+            @endforelse
             </tbody>
         </table>
     </div>

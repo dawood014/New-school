@@ -35,6 +35,7 @@ class SchoolErpTest extends TestCase
         $student = User::query()->where('email', 'student@schoolerp.local')->first();
 
         $this->actingAs($student)->get('/users')->assertForbidden();
-        $this->actingAs($student)->get('/portal/profile')->assertOk();
+        $this->actingAs($student)->get('/portal/profile')->assertRedirect(route('profile'));
+        $this->actingAs($student)->get('/profile')->assertOk()->assertSee('My Profile');
     }
 }

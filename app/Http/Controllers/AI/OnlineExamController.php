@@ -186,7 +186,7 @@ class OnlineExamController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'AI questions were saved to the question bank as drafts. Approve them in AI Teacher Assistant, then import them here.');
+        return back()->with('success', 'Draft questions were saved to the question bank. Approve them in Teacher Assistant, then import them here.');
     }
 
     public function publish(Request $request, OnlineExam $onlineExam): RedirectResponse
@@ -233,7 +233,7 @@ class OnlineExamController extends Controller
         $answer->evaluation?->update(['status' => 'approved', 'reviewed_by' => $request->user()->id]);
         $evaluation->finalize($answer->attempt);
 
-        return back()->with('success', 'Teacher marks saved. AI suggestions were not treated as final until you approved them.');
+        return back()->with('success', 'Teacher marks saved. Suggested marks were not treated as final until you approved them.');
     }
 
     public function publishResults(Request $request, OnlineExam $onlineExam): RedirectResponse

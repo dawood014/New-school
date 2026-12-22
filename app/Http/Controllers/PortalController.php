@@ -8,19 +8,21 @@ use App\Models\FeeInvoice;
 use App\Models\Homework;
 use App\Models\OnlineExamResult;
 use App\Models\Student;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class PortalController extends Controller
 {
-    public function profile(): View
+    public function profile(): RedirectResponse
     {
-        $user = auth()->user()->load(['student.schoolClass', 'student.section', 'teacher', 'parentGuardian.students.schoolClass']);
+        $this->authorizePortal(['student', 'parent', 'teacher']);
 
-        return view('portal.profile', compact('user'));
+        return redirect()->route('profile');
     }
 
     public function attendance(): View
     {
+        $this->authorizePortal(['student', 'parent', 'teacher']);
         $students = $this->relatedStudents();
         $records = Attendance::query()
             ->with('student')
@@ -33,6 +35,7 @@ class PortalController extends Controller
 
     public function results(): View
     {
+        $this->authorizePortal(['student', 'parent', 'teacher']);
         $students = $this->relatedStudents();
         $results = ExamResult::query()
             ->with(['student', 'examination'])
@@ -53,6 +56,7 @@ class PortalController extends Controller
 
     public function fees(): View
     {
+        $this->authorizePortal(['student', 'parent']);
         $students = $this->relatedStudents();
         $invoices = FeeInvoice::query()
             ->with('student')
@@ -65,12 +69,22 @@ class PortalController extends Controller
 
     public function homework(): View
     {
+        $this->authorizePortal(['student', 'parent']);
         $students = $this->relatedStudents();
-        $homeworks = Homework::query()
-            ->with(['subject', 'schoolClass'])
-            ->whereIn('school_class_id', $students->pluck('school_class_id'))
-            ->latest()
-            ->get();
+        $homeworks = $students->isEmpty()
+            ? collect()
+            : Homework::query()
+                ->with(['subject', 'schoolClass', 'section'])
+                ->where(function ($query) use ($students) {
+                    foreach ($students as $student) {
+                        $query->orWhere(function ($inner) use ($student) {
+                            $inner->where('school_class_id', $student->school_class_id)
+                                ->where('section_id', $student->section_id);
+                        });
+                    }
+                })
+                ->latest()
+                ->get();
 
         return view('portal.homework', compact('homeworks'));
     }
@@ -94,5 +108,10 @@ class PortalController extends Controller
         }
 
         return Student::query()->where('status', 'active')->limit(0)->get();
+    }
+
+    private function authorizePortal(array $roles): void
+    {
+        abort_unless(auth()->user()?->hasRole($roles), 403);
     }
 }

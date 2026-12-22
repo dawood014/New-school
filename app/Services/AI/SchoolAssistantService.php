@@ -42,10 +42,10 @@ class SchoolAssistantService
                 $answer = $result['content'] ?: $fallback;
                 $source = 'openai';
             } catch (\Throwable) {
-                $answer = $fallback."\n\nOpenAI is currently unavailable, so this answer comes from the built-in software guide.";
+                $answer = $fallback."\n\nThe assistant service is currently unavailable, so this answer comes from the built-in software guide.";
             }
         } else {
-            $answer = $fallback."\n\nOpenAI is not configured, so this answer comes from the built-in software guide.";
+            $answer = $fallback."\n\nThis answer comes from the built-in software guide.";
         }
 
         $conversation->messages()->create(['role' => 'assistant', 'content' => $answer]);

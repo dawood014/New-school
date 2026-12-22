@@ -14,7 +14,7 @@
             @if ($answer->question?->isObjective())
                 <p class="mt-2 text-sm">Auto marks: {{ $answer->auto_marks }} · {{ $answer->is_correct ? 'Correct' : 'Incorrect' }}</p>
             @else
-                <p class="mt-2 text-sm text-slate-600">AI suggested marks: {{ $answer->ai_suggested_marks ?? 'Not available' }}. {{ $answer->evaluation?->explanation }}</p>
+                <p class="mt-2 text-sm text-slate-600">Suggested marks: {{ $answer->ai_suggested_marks ?? 'Not available' }}. {{ $answer->evaluation?->explanation }}</p>
                 <form method="POST" action="{{ route('online-exams.answers.mark', [$exam, $answer]) }}" class="mt-3 grid gap-3 md:grid-cols-3">
                     @csrf
                     <input class="erp-input" type="number" step="0.5" name="teacher_marks" value="{{ $answer->teacher_marks ?? $answer->ai_suggested_marks }}" required>

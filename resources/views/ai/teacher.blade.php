@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'AI Teacher Assistant')
+@section('title', 'Teacher Assistant')
 @section('content')
     @unless ($configured)
-        <p class="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">Lesson plans and questions can still be generated as editable drafts. OpenAI is used automatically when an API key is configured. Review every draft before approval.</p>
+        <p class="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">Lesson plans and questions can still be generated as editable drafts. Review every draft before approval.</p>
     @endunless
 
     <div class="grid gap-6 xl:grid-cols-2">

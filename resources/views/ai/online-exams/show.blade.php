@@ -35,9 +35,9 @@
 
         <form method="POST" action="{{ route('online-exams.generate', $exam) }}" class="erp-card mt-6 grid gap-3 p-5 md:grid-cols-4">
             @csrf
-            <h3 class="font-semibold md:col-span-4">Generate AI questions into the bank</h3>
+            <h3 class="font-semibold md:col-span-4">Generate draft questions into the bank</h3>
             @unless ($configured)
-                <p class="md:col-span-4 text-sm text-sky-700">Draft questions can be generated now for teacher approval. OpenAI is used automatically when an API key is configured.</p>
+                <p class="md:col-span-4 text-sm text-sky-700">Draft questions can be generated now for teacher approval.</p>
             @endunless
             <input class="erp-input" name="topic" value="{{ $exam->topics }}" placeholder="Topic" required>
             <select class="erp-input" name="type"><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>

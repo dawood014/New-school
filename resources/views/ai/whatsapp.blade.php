@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'WhatsApp AI Assistant')
+@section('title', 'WhatsApp Assistant')
 @section('content')
     <div class="mb-4 rounded-xl px-4 py-3 text-sm {{ $configured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
         {{ $configured ? 'WhatsApp Cloud API credentials are stored.' : 'WhatsApp is not configured. Add the phone number ID and access token below, or set WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN in the environment file. Tokens are never shown after saving.' }}

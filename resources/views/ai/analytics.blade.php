@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'AI Student Analytics')
+@section('title', 'Student Analytics')
 @section('content')
     <form method="GET" class="erp-card mb-6 flex flex-wrap items-end gap-3 p-5">
         <div class="min-w-64 flex-1">
@@ -52,7 +52,7 @@
 
         <div class="erp-card mt-6 p-5">
             <h3 class="font-semibold">Recommendations</h3>
-            <p class="mt-1 text-xs text-slate-500">Source: {{ $analysis['source'] }}. Figures come from stored marks.</p>
+            <p class="mt-1 text-xs text-slate-500">Source: {{ str_contains($analysis['source'] ?? '', 'openai') ? 'School records with assistant notes' : 'School records' }}. Figures come from stored marks.</p>
             @if (! empty($analysis['summary']))
                 <p class="mt-3 text-sm text-slate-700">{{ $analysis['summary'] }}</p>
             @endif

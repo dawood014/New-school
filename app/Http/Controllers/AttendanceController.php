@@ -16,8 +16,16 @@ use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (! $request->user()->hasPermission('attendance.manage')) {
+            if ($request->user()->hasRole(['student', 'parent'])) {
+                return redirect()->route('portal.attendance');
+            }
+
+            abort(403);
+        }
+
         $date = $request->input('date', now()->toDateString());
         $classId = $request->input('class_id');
         $sectionId = $request->input('section_id');

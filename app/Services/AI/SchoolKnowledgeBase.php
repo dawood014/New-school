@@ -25,9 +25,9 @@ class SchoolKnowledgeBase
             'reports' => 'Open Reports to view student, attendance, fee, and examination reports. Student reports can be exported as CSV.',
             'users' => 'Open Users & Roles to create accounts, assign a role, and activate or deactivate users.',
             'online-exams' => 'Teachers create online examinations, add approved questions, and publish them. Students start the exam only during the scheduled window. Objective questions are marked automatically. Subjective marks stay unofficial until a teacher approves them.',
-            'whatsapp' => 'Open WhatsApp AI Assistant to store Cloud API settings, review queued messages, and approve notifications before sending.',
-            'errors' => 'If login fails, confirm the email, password, and that the account is active. If a page says you do not have permission, your role cannot open that module. Ask a Super Admin to review Users and Roles. If AI generation fails, add OPENAI_API_KEY in the environment file and confirm AI Settings are enabled. If WhatsApp sending fails, check the Cloud API phone number ID, access token, and that the message was approved.',
-            'ai-assistant' => 'Open the AI Assistant button at the bottom right of the screen and ask how to use a module. Answers come from the approved software guide, and from OpenAI when a key is configured. The assistant does not reveal private student or fee records.',
+            'whatsapp' => 'Open WhatsApp Assistant to store Cloud API settings, review queued messages, and approve notifications before sending.',
+            'errors' => 'If login fails, confirm the email, password, and that the account is active. If a page says you do not have permission, your role cannot open that module. Ask a Super Admin to review Users and Roles. If draft generation fails, add the assistant API key in the environment file and confirm Advanced Settings are enabled. If WhatsApp sending fails, check the Cloud API phone number ID, access token, and that the message was approved.',
+            'ai-assistant' => 'Open the Help Assistant button at the bottom right of the screen and ask how to use a module. Answers come from the approved software guide. The assistant does not reveal private student or fee records.',
         ];
     }
 
@@ -63,6 +63,8 @@ class SchoolKnowledgeBase
             'login' => 'errors',
             'assistant' => 'ai-assistant',
         ];
+
+        uksort($map, fn ($left, $right) => strlen($right) <=> strlen($left));
 
         foreach ($map as $needle => $key) {
             if (str_contains($q, $needle)) {

@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Notices')
 @section('content')
+    <form method="GET" class="mb-4 flex flex-wrap gap-2">
+        <input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search notices">
+        <button class="erp-btn-secondary" type="submit">Search</button>
+    </form>
     @if (auth()->user()->hasPermission('notices.manage'))
         <form method="POST" action="{{ route('notices.store') }}" class="erp-card mb-6 space-y-3 p-5">
             @csrf

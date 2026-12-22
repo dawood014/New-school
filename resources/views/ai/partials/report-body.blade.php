@@ -5,6 +5,7 @@
     if (is_string($summary) && str_contains($summary, 'OpenAI is not configured')) {
         $summary = 'This report is calculated from stored school records.';
     }
+    $summary = \App\Support\PublicCopy::clean($summary);
 @endphp
 
 <div class="erp-card p-5">

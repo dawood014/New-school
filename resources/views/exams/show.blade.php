@@ -28,7 +28,11 @@
                     <td>{{ $paper->subject?->name }}</td>
                     <td>{{ optional($paper->exam_date)->format('d M Y') ?: '—' }}</td>
                     <td>{{ $paper->passing_marks }} / {{ $paper->total_marks }}</td>
-                    <td><a class="text-blue-600" href="{{ route('exams.marks', [$exam, $paper]) }}">Enter marks</a></td>
+                    <td>
+                        @if (auth()->user()->hasPermission('exams.manage'))
+                            <a class="text-blue-600" href="{{ route('exams.marks', [$exam, $paper]) }}">Enter marks</a>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
             </tbody>

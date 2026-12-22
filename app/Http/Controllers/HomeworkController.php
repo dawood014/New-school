@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 class HomeworkController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
         $query = Homework::query()->with(['schoolClass', 'section', 'subject', 'teacher'])->latest();
@@ -29,8 +29,10 @@ class HomeworkController extends Controller
             $query->whereIn('school_class_id', $classIds);
         }
 
+        $query->when($request->search, fn ($inner, $search) => $inner->where('title', 'like', "%{$search}%"));
+
         return view('homework.index', [
-            'homeworks' => $query->paginate(15),
+            'homeworks' => $query->paginate(15)->withQueryString(),
             'classes' => SchoolClass::query()->orderBy('numeric_order')->get(),
             'sections' => Section::query()->orderBy('name')->get(),
             'subjects' => Subject::query()->orderBy('name')->get(),
@@ -72,6 +74,7 @@ class HomeworkController extends Controller
 
     public function show(Homework $homework): View
     {
+        $this->authorizeHomework($homework);
         $homework->load(['schoolClass', 'section', 'subject', 'teacher', 'submissions.student']);
 
         return view('homework.show', compact('homework'));
@@ -81,6 +84,11 @@ class HomeworkController extends Controller
     {
         $student = auth()->user()->student;
         abort_unless($student, 403);
+        abort_unless(
+            (int) $homework->school_class_id === (int) $student->school_class_id
+            && (int) $homework->section_id === (int) $student->section_id,
+            403
+        );
 
         $data = $request->validate([
             'content' => ['required', 'string'],
@@ -113,5 +121,36 @@ class HomeworkController extends Controller
         $submission->update($data);
 
         return back()->with('success', 'Submission graded.');
+    }
+
+    private function authorizeHomework(Homework $homework): void
+    {
+        $user = auth()->user();
+
+        if ($user->hasPermission('homework.manage') || $user->hasRole(['super_admin', 'school_admin', 'principal', 'teacher'])) {
+            return;
+        }
+
+        if ($user->hasRole('student') && $user->student) {
+            abort_unless(
+                (int) $homework->school_class_id === (int) $user->student->school_class_id
+                && (int) $homework->section_id === (int) $user->student->section_id,
+                403
+            );
+
+            return;
+        }
+
+        if ($user->hasRole('parent') && $user->parentGuardian) {
+            $allowed = $user->parentGuardian->students()
+                ->where('school_class_id', $homework->school_class_id)
+                ->where('section_id', $homework->section_id)
+                ->exists();
+            abort_unless($allowed, 403);
+
+            return;
+        }
+
+        abort(403);
     }
 }

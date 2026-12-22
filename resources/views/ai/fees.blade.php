@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'AI Fee Intelligence')
+@section('title', 'Fee Intelligence')
 @section('content')
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Expected fees (actual)</p><p class="mt-2 text-2xl font-semibold">{{ number_format($data['expected'], 2) }}</p></div>

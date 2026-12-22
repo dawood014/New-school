@@ -1,9 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Subjects')
 @section('content')
-    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
-        <x-import-toolbar module="subjects" />
-        <a class="erp-btn" href="{{ route('subjects.create') }}">Add subject</a>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <form method="GET" class="flex flex-wrap gap-2">
+            <input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search subjects">
+            <button class="erp-btn-secondary" type="submit">Search</button>
+        </form>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-import-toolbar module="subjects" />
+            <a class="erp-btn" href="{{ route('subjects.create') }}">Add subject</a>
+        </div>
     </div>
     <x-bulk-bar module="subjects" :actions="[
         ['value' => 'delete', 'label' => 'Bulk delete', 'permission' => 'subjects.manage'],
@@ -12,7 +18,7 @@
         <table class="erp-table">
             <thead><tr><th><input type="checkbox" data-select-all></th><th>Code</th><th>Name</th><th>Type</th><th>Classes</th><th>Actions</th></tr></thead>
             <tbody>
-            @foreach ($subjects as $subject)
+            @forelse ($subjects as $subject)
                 <tr>
                     <td><input type="checkbox" data-row-select value="{{ $subject->id }}"></td>
                     <td>{{ $subject->code }}</td>
@@ -27,7 +33,9 @@
                         ]" />
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr><td colspan="6" class="py-8 text-center text-slate-500">No subjects found.</td></tr>
+            @endforelse
             </tbody>
         </table>
     </div>

@@ -2,7 +2,13 @@
 @section('title', 'Classes & Sections')
 @section('content')
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <a class="erp-btn-secondary" href="{{ route('sections.index') }}">Manage sections</a>
+        <div class="flex flex-wrap gap-2">
+            <form method="GET" class="flex flex-wrap gap-2">
+                <input class="erp-input w-56" name="search" value="{{ request('search') }}" placeholder="Search classes">
+                <button class="erp-btn-secondary" type="submit">Search</button>
+            </form>
+            <a class="erp-btn-secondary" href="{{ route('sections.index') }}">Manage sections</a>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
             <x-import-toolbar module="classes" />
             <a class="erp-btn" href="{{ route('classes.create') }}">Create class</a>

@@ -9,7 +9,7 @@ use Illuminate\View\View;
 
 class NoticeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
         $query = Notice::query()->with('author')->latest();
@@ -24,8 +24,15 @@ class NoticeController extends Controller
             $query->visible()->whereIn('audience', $audience);
         }
 
+        $query->when($request->search, function ($inner, $search) {
+            $inner->where(function ($searchQuery) use ($search) {
+                $searchQuery->where('title', 'like', "%{$search}%")
+                    ->orWhere('body', 'like', "%{$search}%");
+            });
+        });
+
         return view('notices.index', [
-            'notices' => $query->paginate(15),
+            'notices' => $query->paginate(15)->withQueryString(),
         ]);
     }
 

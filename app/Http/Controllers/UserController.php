@@ -10,10 +10,22 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $users = User::query()
+            ->with('role')
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
         return view('users.index', [
-            'users' => User::query()->with('role')->latest()->paginate(20),
+            'users' => $users,
             'roles' => Role::query()->orderBy('name')->get(),
         ]);
     }

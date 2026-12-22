@@ -15,7 +15,7 @@ class LearningAssistantController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()->hasRole('student'), 403);
-        abort_unless(AiSetting::current()->student_learning_enabled, 403, 'Student AI learning assistance is disabled.');
+        abort_unless(AiSetting::current()->student_learning_enabled, 403, 'Student learning assistance is disabled.');
 
         $conversation = AiConversation::query()
             ->with('messages')

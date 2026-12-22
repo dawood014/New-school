@@ -18,6 +18,7 @@ class SchoolClassController extends Controller
         $classes = SchoolClass::query()
             ->with(['classSections.section', 'classSections.classTeacher'])
             ->withCount('students')
+            ->when(request('search'), fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
             ->orderBy('numeric_order')
             ->get();
 

@@ -17,10 +17,10 @@ class OpenAIService
     public function configurationMessage(): string
     {
         if (! AiSetting::current()->is_enabled) {
-            return 'AI features are disabled in AI Settings.';
+            return 'Advanced assistance is disabled in Advanced Settings.';
         }
 
-        return 'OpenAI is not configured. Add OPENAI_API_KEY to the .env file, then retry.';
+        return 'The assistant service is not configured. Add the API key to the environment file, then retry.';
     }
 
     public function chat(array $messages, string $feature, ?int $userId = null, bool $json = false): array
@@ -36,7 +36,7 @@ class OpenAIService
             ->count();
 
         if ($used >= $settings->monthly_request_limit) {
-            throw new RuntimeException('The monthly AI request limit has been reached.');
+            throw new RuntimeException('The monthly request limit has been reached.');
         }
 
         $model = $settings->model ?: config('ai.openai.model');
@@ -57,7 +57,7 @@ class OpenAIService
                 ->post(rtrim(config('ai.openai.base_url'), '/').'/chat/completions', $payload);
 
             if (! $response->successful()) {
-                throw new RuntimeException('OpenAI request failed: '.$response->json('error.message', $response->body()));
+                throw new RuntimeException('The assistant request failed. Please try again.');
             }
 
             $content = (string) $response->json('choices.0.message.content', '');

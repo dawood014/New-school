@@ -2,7 +2,10 @@
 @section('title', 'Teachers')
 @section('content')
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <form method="GET"><input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search teachers"></form>
+        <form method="GET" class="flex flex-wrap gap-2">
+            <input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search teachers">
+            <button class="erp-btn-secondary" type="submit">Search</button>
+        </form>
         <div class="flex flex-wrap items-center gap-2">
             <x-import-toolbar module="teachers" staff />
             @if (auth()->user()->hasPermission('teachers.manage'))

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'AI Software Assistant')
+@section('title', 'Software Assistant')
 @section('eyebrow', 'Admin help')
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
@@ -7,17 +7,17 @@
             <div class="mb-4 flex items-center justify-between">
                 <h3 class="font-semibold">Ask how to use the School ERP</h3>
                 <span class="rounded-full px-3 py-1 text-xs {{ $configured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
-                    {{ $configured ? 'OpenAI connected' : 'Knowledge base mode' }}
+                    {{ $configured ? 'Connected' : 'Guide mode' }}
                 </span>
             </div>
             @unless ($configured)
-                <p class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">OpenAI is not configured. Add OPENAI_API_KEY to the environment file. Until then, answers come from the approved software guide and do not invent features.</p>
+                <p class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">The assistant service is not configured. Answers currently come from the approved software guide.</p>
             @endunless
             <div class="mb-4 max-h-[28rem] space-y-3 overflow-y-auto rounded-xl bg-slate-50 p-4">
                 @forelse ($conversation?->messages ?? [] as $message)
                     <div class="rounded-xl px-4 py-3 {{ $message->role === 'user' ? 'ml-8 bg-blue-600 text-white' : 'mr-8 bg-white text-slate-700' }}">
                         <p class="text-xs uppercase tracking-wide opacity-70">{{ $message->role }}</p>
-                        <p class="mt-1 whitespace-pre-line text-sm">{{ $message->content }}</p>
+                        <p class="mt-1 whitespace-pre-line text-sm">{{ \App\Support\PublicCopy::clean($message->content) }}</p>
                     </div>
                 @empty
                     <p class="text-sm text-slate-500">Ask a question such as “How can I register a new student?”</p>

@@ -12,8 +12,10 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ParentGuardianController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SchoolClassController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SectionController;
 use App\Http\Controllers\StaffAttendanceController;
 use App\Http\Controllers\StudentController;
@@ -51,6 +53,14 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::middleware('permission:users.manage')->group(function () {
+        Route::get('/settings/general', [SettingsController::class, 'general'])->name('settings.general');
+        Route::put('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general.update');
+        Route::get('/settings/system', [SettingsController::class, 'system'])->name('settings.system');
+    });
 
     Route::middleware('permission:students.manage')->group(function () {
         Route::get('/students/create', [StudentController::class, 'create'])->name('students.create');
@@ -129,9 +139,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/exams', [ExaminationController::class, 'index'])->name('exams.index');
         Route::get('/exams/{exam}', [ExaminationController::class, 'show'])->name('exams.show');
         Route::get('/exams/{exam}/print', [ExaminationController::class, 'print'])->name('exams.print');
-        Route::get('/exams/{exam}/subjects/{examSubject}/marks', [ExaminationController::class, 'marks'])->name('exams.marks');
     });
     Route::middleware('permission:exams.manage')->group(function () {
+        Route::get('/exams/{exam}/subjects/{examSubject}/marks', [ExaminationController::class, 'marks'])->name('exams.marks');
         Route::post('/exams', [ExaminationController::class, 'store'])->name('exams.store');
         Route::post('/exams/{exam}/subjects', [ExaminationController::class, 'storeSubject'])->name('exams.subjects.store');
         Route::post('/exams/{exam}/subjects/{examSubject}/marks', [ExaminationController::class, 'storeMarks'])->name('exams.marks.store');

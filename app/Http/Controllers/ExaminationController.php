@@ -23,10 +23,23 @@ class ExaminationController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if ($redirect = $this->redirectPortalUser($request)) {
+            return $redirect;
+        }
+
+        $exams = Examination::query()
+            ->with('academicSession')
+            ->withCount('subjects')
+            ->when($request->search, fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
+            ->when($request->status, fn ($query, $status) => $query->where('status', $status))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
         return view('exams.index', [
-            'exams' => Examination::query()->with('academicSession')->withCount('subjects')->latest()->get(),
+            'exams' => $exams,
             'sessions' => AcademicSession::query()->latest()->get(),
         ]);
     }
@@ -46,15 +59,23 @@ class ExaminationController extends Controller
         return redirect()->route('exams.show', $exam)->with('success', 'Examination created.');
     }
 
-    public function print(Examination $exam): View
+    public function print(Request $request, Examination $exam): View|RedirectResponse
     {
+        if ($redirect = $this->redirectPortalUser($request)) {
+            return $redirect;
+        }
+
         $exam->load(['academicSession', 'subjects.schoolClass', 'subjects.subject', 'results.student.schoolClass']);
 
         return view('print.exam', compact('exam'));
     }
 
-    public function show(Examination $exam): View
+    public function show(Request $request, Examination $exam): View|RedirectResponse
     {
+        if ($redirect = $this->redirectPortalUser($request)) {
+            return $redirect;
+        }
+
         $exam->load(['academicSession', 'subjects.schoolClass', 'subjects.subject', 'results.student.schoolClass']);
 
         return view('exams.show', [
@@ -192,5 +213,18 @@ class ExaminationController extends Controller
                 'related_id' => $result->id,
             ]);
         }
+    }
+
+    private function redirectPortalUser(Request $request): ?RedirectResponse
+    {
+        if ($request->user()->hasPermission('exams.manage')) {
+            return null;
+        }
+
+        if ($request->user()->hasRole(['student', 'parent'])) {
+            return redirect()->route('portal.results');
+        }
+
+        abort(403);
     }
 }

@@ -26,7 +26,7 @@ class AiIntegrationTest extends TestCase
     {
         $admin = User::query()->where('email', 'admin@schoolerp.local')->first();
 
-        $this->actingAs($admin)->get('/ai/assistant')->assertOk()->assertSee('AI Software Assistant');
+        $this->actingAs($admin)->get('/ai/assistant')->assertOk()->assertSee('Software Assistant');
 
         $this->actingAs($admin)->post('/ai/assistant', [
             'question' => 'How can I register a new student?',
@@ -115,15 +115,16 @@ class AiIntegrationTest extends TestCase
 
         $this->actingAs($admin)->get('/dashboard')
             ->assertOk()
-            ->assertSee('AI Assistant')
-            ->assertSee('ai-assistant-widget');
+            ->assertSee('Help Assistant')
+            ->assertSee('ai-assistant-widget')
+            ->assertDontSee('AI Assistant');
         $this->actingAs($admin)->get('/students')->assertOk();
         $this->actingAs($admin)->get('/attendance')->assertOk();
         $this->actingAs($admin)->get('/fees')->assertOk();
         $this->actingAs($admin)->get('/exams')->assertOk();
         $this->actingAs($admin)->get('/ai/analytics')->assertOk();
         $this->actingAs($admin)->get('/ai/reports')->assertOk();
-        $this->actingAs($admin)->get('/ai/settings')->assertOk()->assertSee('OpenAI key');
+        $this->actingAs($admin)->get('/ai/settings')->assertOk()->assertSee('Advanced Settings')->assertDontSee('OpenAI');
         $this->actingAs($admin)->get('/ai/whatsapp')->assertOk()->assertSee('WhatsApp');
     }
 

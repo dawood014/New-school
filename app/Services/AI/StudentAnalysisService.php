@@ -88,7 +88,7 @@ class StudentAnalysisService
                     $analysis['source'] = 'database+openai';
                 }
             } catch (\Throwable) {
-                $analysis['summary'] = 'AI recommendations are unavailable. The figures below are calculated from stored examination marks.';
+                $analysis['summary'] = 'Additional recommendations are unavailable. The figures below are calculated from stored examination marks.';
             }
         }
 

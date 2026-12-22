@@ -46,7 +46,7 @@ class FeePredictionService
                     $insights = $ai['json']['insights'];
                 }
             } catch (\Throwable) {
-                $insights[] = 'AI insights are unavailable. The dashboard still shows actual invoice and payment totals.';
+                $insights[] = 'Additional insights are unavailable. The dashboard still shows actual invoice and payment totals.';
             }
         }
 

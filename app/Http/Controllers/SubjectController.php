@@ -9,11 +9,21 @@ use Illuminate\View\View;
 
 class SubjectController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('subjects.index', [
-            'subjects' => Subject::query()->with('schoolClasses')->orderBy('name')->paginate(20),
-        ]);
+        $subjects = Subject::query()
+            ->with('schoolClasses')
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('subjects.index', compact('subjects'));
     }
 
     public function create(): View

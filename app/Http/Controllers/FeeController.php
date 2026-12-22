@@ -18,10 +18,28 @@ class FeeController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (! $request->user()->hasPermission('fees.manage')) {
+            if ($request->user()->hasRole(['student', 'parent'])) {
+                return redirect()->route('portal.fees');
+            }
+
+            abort(403);
+        }
+
         $invoices = FeeInvoice::query()
             ->with('student.schoolClass')
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('invoice_no', 'like', "%{$search}%")
+                        ->orWhereHas('student', function ($student) use ($search) {
+                            $student->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('last_name', 'like', "%{$search}%")
+                                ->orWhere('admission_no', 'like', "%{$search}%");
+                        });
+                });
+            })
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->latest()
             ->paginate(20)
@@ -95,6 +113,7 @@ class FeeController extends Controller
 
     public function show(FeeInvoice $invoice): View
     {
+        $this->authorizeInvoice($invoice);
         $invoice->load(['student.schoolClass', 'student.section', 'items', 'payments.receiver']);
 
         return view('fees.show', compact('invoice'));
@@ -102,9 +121,27 @@ class FeeController extends Controller
 
     public function print(FeeInvoice $invoice): View
     {
+        $this->authorizeInvoice($invoice);
         $invoice->load(['student.schoolClass', 'student.section', 'items', 'payments']);
 
         return view('print.invoice', compact('invoice'));
+    }
+
+    private function authorizeInvoice(FeeInvoice $invoice): void
+    {
+        $user = auth()->user();
+        if ($user->hasPermission('fees.manage')) {
+            return;
+        }
+
+        $studentIds = collect();
+        if ($user->student) {
+            $studentIds = collect([$user->student->id]);
+        } elseif ($user->parentGuardian) {
+            $studentIds = $user->parentGuardian->students()->pluck('id');
+        }
+
+        abort_unless($studentIds->contains($invoice->student_id), 403);
     }
 
     public function pay(Request $request, FeeInvoice $invoice): RedirectResponse

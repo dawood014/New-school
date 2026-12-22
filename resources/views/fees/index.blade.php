@@ -6,6 +6,17 @@
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Pending invoices</p><p class="text-2xl font-semibold">{{ $pending }}</p></div>
     </div>
 
+    <form method="GET" class="mb-4 flex flex-wrap gap-2">
+        <input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search invoice or student">
+        <select class="erp-input w-40" name="status">
+            <option value="">All statuses</option>
+            <option value="unpaid" @selected(request('status') === 'unpaid')>Unpaid</option>
+            <option value="partial" @selected(request('status') === 'partial')>Partial</option>
+            <option value="paid" @selected(request('status') === 'paid')>Paid</option>
+        </select>
+        <button class="erp-btn-secondary" type="submit">Search</button>
+    </form>
+
     <div class="mb-4 flex flex-wrap justify-end gap-2">
         <x-import-toolbar module="fees" />
         @if (auth()->user()->hasPermission('fees.manage') && auth()->user()->hasPermission('imports.manage'))

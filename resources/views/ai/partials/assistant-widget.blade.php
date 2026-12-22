@@ -3,7 +3,7 @@
         <header class="ai-widget-header">
             <div>
                 <p class="ai-widget-kicker">School ERP</p>
-                <h3>AI Software Assistant</h3>
+                <h3>Software Assistant</h3>
             </div>
             <button type="button" class="ai-widget-close" data-ai-close aria-label="Close assistant">×</button>
         </header>
@@ -16,7 +16,7 @@
         </form>
     </section>
     <button type="button" id="ai-assistant-toggle" class="ai-widget-toggle" aria-expanded="false" aria-controls="ai-assistant-panel">
-        AI Assistant
+        Help Assistant
     </button>
 </div>
 <script>
@@ -65,7 +65,7 @@
         function setOpen(open) {
             panel.hidden = !open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggle.textContent = open ? 'Close' : 'AI Assistant';
+            toggle.textContent = open ? 'Close' : 'Help Assistant';
             if (open && !loaded) {
                 loadMessages();
             }

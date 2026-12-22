@@ -209,6 +209,7 @@ class Navigation
             str_starts_with($name, 'imports.') => self::safeRoute('dashboard'),
 
             $name === 'ai.reports.show', $name === 'ai.reports.pdf' => self::safeRoute('ai.reports'),
+            str_starts_with($name, 'settings.') => self::safeRoute('dashboard'),
             str_starts_with($name, 'ai.') => self::safeRoute('dashboard'),
 
             $name === 'online-exams.show', $name === 'online-exams.pdf' => self::safeRoute('online-exams.index'),
@@ -341,18 +342,20 @@ class Navigation
                 ['label' => $batch ? 'Import #'.$batch->id : $title, 'url' => null],
             ],
 
-            $name === 'ai.analytics' => [['label' => 'AI Student Analytics', 'url' => null]],
-            $name === 'ai.reports' => [['label' => 'AI Reports', 'url' => null]],
+            $name === 'ai.analytics' => [['label' => 'Student Analytics', 'url' => null]],
+            $name === 'ai.reports' => [['label' => 'Report Generation', 'url' => null]],
             $name === 'ai.reports.show' => [
-                ['label' => 'AI Reports', 'url' => self::safeRoute('ai.reports')],
+                ['label' => 'Report Generation', 'url' => self::safeRoute('ai.reports')],
                 ['label' => self::label($report, 'title', $title), 'url' => null],
             ],
-            $name === 'ai.fees' => [['label' => 'AI Fee Intelligence', 'url' => null]],
-            $name === 'ai.whatsapp' => [['label' => 'WhatsApp AI Assistant', 'url' => null]],
-            $name === 'ai.teacher' => [['label' => 'AI Teacher Assistant', 'url' => null]],
-            $name === 'ai.settings' => [['label' => 'Settings', 'url' => null]],
-            $name === 'ai.learning' => [['label' => 'AI Learning Help', 'url' => null]],
-            $name === 'ai.assistant' => [['label' => 'AI Software Assistant', 'url' => null]],
+            $name === 'ai.fees' => [['label' => 'Fee Intelligence', 'url' => null]],
+            $name === 'ai.whatsapp' => [['label' => 'WhatsApp Assistant', 'url' => null]],
+            $name === 'ai.teacher' => [['label' => 'Teacher Assistant', 'url' => null]],
+            $name === 'ai.settings' => [['label' => 'Advanced Settings', 'url' => null]],
+            $name === 'settings.general' => [['label' => 'General Settings', 'url' => null]],
+            $name === 'settings.system' => [['label' => 'System Settings', 'url' => null]],
+            $name === 'ai.learning' => [['label' => 'Learning Help', 'url' => null]],
+            $name === 'ai.assistant' => [['label' => 'Software Assistant', 'url' => null]],
 
             str_starts_with($name, 'online-exams.') => self::trail('Online Examinations', 'online-exams.index', $name, [
                 'online-exams.show' => self::label($onlineExam, 'title', $title),
@@ -370,7 +373,7 @@ class Navigation
                 ['label' => 'Take Examination', 'url' => null],
             ] : null),
 
-            $name === 'portal.profile' => [['label' => 'My Profile', 'url' => null]],
+            $name === 'profile', $name === 'profile.update', $name === 'portal.profile' => [['label' => 'My Profile', 'url' => null]],
             $name === 'portal.attendance' => [['label' => 'My Attendance', 'url' => null]],
             $name === 'portal.results' => [['label' => 'My Results', 'url' => null]],
             $name === 'portal.fees' => [['label' => 'Fee Records', 'url' => null]],

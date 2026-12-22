@@ -44,6 +44,6 @@ class AiSettingsController extends Controller
             'student_learning_enabled' => $request->boolean('student_learning_enabled'),
         ]);
 
-        return back()->with('success', 'AI settings saved. API keys remain in the environment file and are never shown here.');
+        return back()->with('success', 'Advanced settings saved. API keys remain in the environment file and are never shown here.');
     }
 }

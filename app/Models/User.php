@@ -19,6 +19,7 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'photo_path',
         'password',
         'status',
         'last_login_at',
@@ -77,5 +78,35 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function photoPath(): ?string
+    {
+        if ($this->photo_path) {
+            return $this->photo_path;
+        }
+
+        $this->loadMissing(['student', 'teacher']);
+
+        return $this->student?->photo_path ?: $this->teacher?->photo_path;
+    }
+
+    public function photoUrl(): ?string
+    {
+        $path = $this->photoPath();
+
+        return $path ? asset('storage/'.$path) : null;
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $letters = collect($parts)
+            ->filter()
+            ->take(2)
+            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
+
+        return $letters !== '' ? $letters : 'U';
     }
 }
