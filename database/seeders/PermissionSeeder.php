@@ -43,6 +43,8 @@ class PermissionSeeder extends Seeder
             ['ai.settings', 'Manage AI settings', 'ai'],
             ['online_exams.manage', 'Manage online examinations', 'ai'],
             ['online_exams.take', 'Attempt online examinations', 'ai'],
+            ['imports.manage', 'Import records from Excel or CSV', 'imports'],
+            ['imports.history', 'View import history', 'imports'],
         ];
 
         foreach ($permissions as [$slug, $name, $module]) {

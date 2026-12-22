@@ -11,7 +11,7 @@
     </form>
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Name</th><th>Start</th><th>End</th><th>Current</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Start</th><th>End</th><th>Current</th><th>Actions</th></tr></thead>
             <tbody>
             @foreach ($sessions as $session)
                 <tr>
@@ -19,17 +19,11 @@
                     <td>{{ $session->start_date->format('d M Y') }}</td>
                     <td>{{ $session->end_date->format('d M Y') }}</td>
                     <td>{{ $session->is_current ? 'Yes' : 'No' }}</td>
-                    <td>
-                        @unless($session->is_current)
-                            <form method="POST" action="{{ route('sessions.update', $session) }}">
-                                @csrf @method('PUT')
-                                <input type="hidden" name="name" value="{{ $session->name }}">
-                                <input type="hidden" name="start_date" value="{{ $session->start_date->toDateString() }}">
-                                <input type="hidden" name="end_date" value="{{ $session->end_date->toDateString() }}">
-                                <input type="hidden" name="is_current" value="1">
-                                <button class="text-blue-600">Make current</button>
-                            </form>
-                        @endunless
+                    <td class="text-right">
+                        <x-action-menu :actions="array_values(array_filter([
+                            ! $session->is_current ? ['label' => 'Make Current', 'url' => route('sessions.update', $session), 'method' => 'PUT', 'icon' => '🔁', 'permission' => 'sessions.manage', 'confirm' => 'Make this the current academic session?', 'fields' => ['name' => $session->name, 'start_date' => $session->start_date->toDateString(), 'end_date' => $session->end_date->toDateString(), 'is_current' => 1]] : null,
+                            ! $session->is_current ? ['label' => 'Delete', 'url' => route('sessions.destroy', $session), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'sessions.manage', 'danger' => true, 'confirm' => 'Delete this academic session?'] : null,
+                        ]))" />
                     </td>
                 </tr>
             @endforeach

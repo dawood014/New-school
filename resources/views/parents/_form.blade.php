@@ -14,6 +14,13 @@
         </select>
     </div>
     <div class="md:col-span-2"><label class="mb-1 block text-sm font-medium">Address</label><textarea class="erp-input" name="address">{{ old('address', $parent?->address ?? '') }}</textarea></div>
+    <div>
+        <label class="mb-1 block text-sm font-medium">Status</label>
+        <select class="erp-input" name="status">
+            <option value="active" @selected(old('status', $parent?->status ?? 'active') === 'active')>Active</option>
+            <option value="inactive" @selected(old('status', $parent?->status ?? 'active') === 'inactive')>Inactive</option>
+        </select>
+    </div>
     @unless(isset($parent))
         <div class="flex items-center gap-2"><input type="checkbox" name="create_login" value="1"><span class="text-sm">Create parent login</span></div>
         <div><label class="mb-1 block text-sm font-medium">Login password</label><input class="erp-input" type="password" name="password"></div>

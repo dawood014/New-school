@@ -14,7 +14,7 @@
     @endif
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Name</th><th>Session</th><th>Dates</th><th>Subjects</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Session</th><th>Dates</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($exams as $exam)
                 <tr>
@@ -23,7 +23,13 @@
                     <td>{{ $exam->start_date->format('d M') }} - {{ $exam->end_date->format('d M Y') }}</td>
                     <td>{{ $exam->subjects_count }}</td>
                     <td>{{ ucfirst($exam->status) }}</td>
-                    <td><a class="text-blue-600" href="{{ route('exams.show', $exam) }}">Open</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('exams.show', $exam), 'icon' => '👁'],
+                            ['label' => 'Enter Marks / Results', 'url' => route('exams.show', $exam), 'icon' => '📝', 'permission' => 'exams.manage'],
+                            ['label' => 'Print', 'url' => route('exams.print', $exam), 'icon' => '🖨', 'target' => '_blank'],
+                        ]" />
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="py-8 text-center text-slate-500">No examinations yet.</td></tr>

@@ -28,14 +28,21 @@
 
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Title</th><th>Type</th><th>Created</th><th></th></tr></thead>
+            <thead><tr><th>Title</th><th>Type</th><th>Created</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($reports as $report)
                 <tr>
                     <td>{{ $report->title }}</td>
                     <td>{{ ucfirst($report->type) }}</td>
                     <td>{{ $report->created_at->format('d M Y H:i') }}</td>
-                    <td><a class="text-blue-600" href="{{ route('ai.reports.show', $report) }}">Preview</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('ai.reports.show', $report), 'icon' => '👁'],
+                            ['label' => 'Download', 'url' => route('ai.reports.pdf', $report), 'icon' => '⬇'],
+                            ['label' => 'Print', 'url' => route('ai.reports.show', $report), 'icon' => '🖨', 'target' => '_blank'],
+                            ['label' => 'Delete', 'url' => route('ai.reports.destroy', $report), 'method' => 'DELETE', 'icon' => '🗑', 'danger' => true, 'confirm' => 'Delete this generated report?'],
+                        ]" />
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="4" class="py-8 text-center text-slate-500">No generated reports yet.</td></tr>

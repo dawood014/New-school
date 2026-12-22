@@ -139,6 +139,14 @@ class TeacherAssistantController extends Controller
         return back()->with('success', 'Question saved to the bank as a draft.');
     }
 
+    public function destroyQuestion(QuestionBank $question): RedirectResponse
+    {
+        $question->options()->delete();
+        $question->delete();
+
+        return back()->with('success', 'Question deleted.');
+    }
+
     public function approveQuestion(QuestionBank $question): RedirectResponse
     {
         $question->update(['status' => 'approved']);

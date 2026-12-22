@@ -58,4 +58,14 @@ class NoticeController extends Controller
 
         return back()->with('success', 'Notice deleted.');
     }
+
+    public function toggle(Notice $notice): RedirectResponse
+    {
+        $notice->update([
+            'is_published' => ! $notice->is_published,
+            'published_at' => ! $notice->is_published ? now() : $notice->published_at,
+        ]);
+
+        return back()->with('success', $notice->is_published ? 'Notice published.' : 'Notice unpublished.');
+    }
 }

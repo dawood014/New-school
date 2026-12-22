@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Online Examinations')
 @section('content')
+    <div class="mb-4 flex justify-end"><x-import-toolbar module="questions" /></div>
     <form method="POST" action="{{ route('online-exams.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
         @csrf
         <input class="erp-input md:col-span-3" name="title" placeholder="Examination title" required>
@@ -21,7 +22,7 @@
 
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Window</th><th>Questions</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Window</th><th>Questions</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($exams as $exam)
                 <tr>
@@ -31,7 +32,13 @@
                     <td>{{ $exam->exam_date->format('d M Y') }} {{ substr($exam->start_time, 0, 5) }}-{{ substr($exam->end_time, 0, 5) }}</td>
                     <td>{{ $exam->questions_count }}</td>
                     <td>{{ ucfirst($exam->status) }}</td>
-                    <td><a class="text-blue-600" href="{{ route('online-exams.show', $exam) }}">Open</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('online-exams.show', $exam), 'icon' => '👁'],
+                            ['label' => 'Download', 'url' => route('online-exams.pdf', $exam), 'icon' => '⬇'],
+                            ['label' => 'Print', 'url' => route('online-exams.pdf', $exam), 'icon' => '🖨', 'target' => '_blank'],
+                        ]" />
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="py-8 text-center text-slate-500">No online examinations yet.</td></tr>

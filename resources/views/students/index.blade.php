@@ -12,25 +12,53 @@
             </select>
             <button class="erp-btn-secondary" type="submit">Filter</button>
         </form>
-        @if (auth()->user()->hasPermission('students.manage'))
-            <a class="erp-btn" href="{{ route('students.create') }}">Register student</a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            <x-import-toolbar module="students" />
+            @if (auth()->user()->hasPermission('students.manage'))
+                <a class="erp-btn" href="{{ route('students.create') }}">Register student</a>
+            @endif
+        </div>
     </div>
+    <x-bulk-bar module="students" :actions="[
+        ['value' => 'activate', 'label' => 'Bulk activate', 'permission' => 'students.manage'],
+        ['value' => 'deactivate', 'label' => 'Bulk deactivate', 'permission' => 'students.manage'],
+        ['value' => 'export', 'label' => 'Bulk export', 'permission' => 'students.view'],
+        ['value' => 'print', 'label' => 'Bulk print', 'permission' => 'students.view'],
+        ['value' => 'notify', 'label' => 'Bulk notification', 'permission' => 'notices.manage'],
+    ]" />
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Admission</th><th>Name</th><th>Class</th><th>Parent</th><th>Status</th><th></th></tr></thead>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" data-select-all></th>
+                    <th>Admission</th><th>Name</th><th>Class</th><th>Parent</th><th>Status</th><th>Actions</th>
+                </tr>
+            </thead>
             <tbody>
             @forelse ($students as $student)
                 <tr>
+                    <td><input type="checkbox" data-row-select value="{{ $student->id }}"></td>
                     <td>{{ $student->admission_no }}</td>
                     <td>{{ $student->fullName() }}</td>
                     <td>{{ $student->schoolClass?->name }} / {{ $student->section?->name }}</td>
                     <td>{{ $student->parentGuardian?->fullName() ?? '—' }}</td>
                     <td>{{ ucfirst($student->status) }}</td>
-                    <td class="text-right"><a class="text-blue-600" href="{{ route('students.show', $student) }}">View</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('students.show', $student), 'icon' => '👁'],
+                            ['label' => 'Edit', 'url' => route('students.edit', $student), 'icon' => '✎', 'permission' => 'students.manage'],
+                            ['label' => 'View Academic History', 'url' => route('students.show', $student).'#history', 'icon' => '🕘'],
+                            ['label' => 'View Attendance', 'url' => route('students.show', $student).'#attendance', 'icon' => '📅'],
+                            ['label' => 'View Fee Details', 'url' => route('students.show', $student).'#fees', 'icon' => '💳', 'permission' => 'fees.view'],
+                            ['label' => 'View Examination Results', 'url' => route('students.show', $student).'#results', 'icon' => '📝', 'permission' => 'exams.view'],
+                            ['label' => 'View Related Information', 'url' => route('students.show', $student).'#related', 'icon' => 'ℹ'],
+                            ['label' => 'Print', 'url' => route('students.print', $student), 'icon' => '🖨', 'target' => '_blank'],
+                            ['label' => 'Archive', 'url' => route('students.archive', $student), 'method' => 'POST', 'icon' => '📦', 'permission' => 'students.manage', 'danger' => true, 'confirm' => 'Archive this student? Academic and fee history will be preserved.', 'prompt' => 'Enter the archive reason', 'prompt_name' => 'notes'],
+                        ]" />
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="py-8 text-center text-slate-500">No students found.</td></tr>
+                <tr><td colspan="7" class="py-8 text-center text-slate-500">No students found.</td></tr>
             @endforelse
             </tbody>
         </table>

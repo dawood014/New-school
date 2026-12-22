@@ -54,6 +54,13 @@ class AiReportController extends Controller
         return view('ai.report-show', compact('report'));
     }
 
+    public function destroy(GeneratedReport $report): RedirectResponse
+    {
+        $report->delete();
+
+        return redirect()->route('ai.reports')->with('success', 'Generated report deleted.');
+    }
+
     public function pdf(GeneratedReport $report): Response
     {
         if (class_exists(Pdf::class)) {

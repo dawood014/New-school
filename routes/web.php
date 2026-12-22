@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\AcademicSessionController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExaminationController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ParentGuardianController;
 use App\Http\Controllers\PortalController;
@@ -56,6 +58,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
         Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+        Route::post('/students/{student}/archive', [StudentController::class, 'archive'])->name('students.archive');
         Route::post('/students/{student}/promote', [StudentController::class, 'promote'])->name('students.promote');
         Route::post('/students/{student}/transfer', [StudentController::class, 'transfer'])->name('students.transfer');
         Route::post('/students/{student}/withdraw', [StudentController::class, 'withdraw'])->name('students.withdraw');
@@ -64,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:students.view')->group(function () {
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
         Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
+        Route::get('/students/{student}/print', [StudentController::class, 'print'])->name('students.print');
     });
 
     Route::middleware('permission:teachers.manage')->group(function () {
@@ -72,10 +76,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/teachers/{teacher}/edit', [TeacherController::class, 'edit'])->name('teachers.edit');
         Route::put('/teachers/{teacher}', [TeacherController::class, 'update'])->name('teachers.update');
         Route::delete('/teachers/{teacher}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
+        Route::post('/teachers/{teacher}/status', [TeacherController::class, 'toggleStatus'])->name('teachers.status');
     });
     Route::middleware('permission:teachers.view')->group(function () {
         Route::get('/teachers', [TeacherController::class, 'index'])->name('teachers.index');
         Route::get('/teachers/{teacher}', [TeacherController::class, 'show'])->name('teachers.show');
+        Route::get('/teachers/{teacher}/print', [TeacherController::class, 'print'])->name('teachers.print');
     });
 
     Route::middleware('permission:parents.manage')->group(function () {
@@ -84,14 +90,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/parents/{parent}/edit', [ParentGuardianController::class, 'edit'])->name('parents.edit');
         Route::put('/parents/{parent}', [ParentGuardianController::class, 'update'])->name('parents.update');
         Route::delete('/parents/{parent}', [ParentGuardianController::class, 'destroy'])->name('parents.destroy');
+        Route::post('/parents/{parent}/archive', [ParentGuardianController::class, 'archive'])->name('parents.archive');
     });
     Route::middleware('permission:parents.view')->group(function () {
         Route::get('/parents', [ParentGuardianController::class, 'index'])->name('parents.index');
         Route::get('/parents/{parent}', [ParentGuardianController::class, 'show'])->name('parents.show');
+        Route::get('/parents/{parent}/print', [ParentGuardianController::class, 'print'])->name('parents.print');
     });
 
     Route::middleware('permission:classes.manage')->group(function () {
         Route::resource('classes', SchoolClassController::class)->parameters(['classes' => 'class']);
+        Route::post('/classes/{class}/status', [SchoolClassController::class, 'toggleStatus'])->name('classes.status');
         Route::post('/classes/{class}/sections', [SchoolClassController::class, 'assignSection'])->name('classes.sections.assign');
         Route::post('/classes/{class}/subjects', [SchoolClassController::class, 'assignSubject'])->name('classes.subjects.assign');
         Route::get('/sections', [SectionController::class, 'index'])->name('sections.index');
@@ -119,6 +128,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:exams.view')->group(function () {
         Route::get('/exams', [ExaminationController::class, 'index'])->name('exams.index');
         Route::get('/exams/{exam}', [ExaminationController::class, 'show'])->name('exams.show');
+        Route::get('/exams/{exam}/print', [ExaminationController::class, 'print'])->name('exams.print');
         Route::get('/exams/{exam}/subjects/{examSubject}/marks', [ExaminationController::class, 'marks'])->name('exams.marks');
     });
     Route::middleware('permission:exams.manage')->group(function () {
@@ -132,6 +142,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:fees.view')->group(function () {
         Route::get('/fees', [FeeController::class, 'index'])->name('fees.index');
         Route::get('/fees/{invoice}', [FeeController::class, 'show'])->name('fees.show');
+        Route::get('/fees/{invoice}/print', [FeeController::class, 'print'])->name('fees.print');
     });
     Route::middleware('permission:fees.manage')->group(function () {
         Route::post('/fees/types', [FeeController::class, 'storeType'])->name('fees.types.store');
@@ -147,12 +158,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/homework', [HomeworkController::class, 'index'])->middleware('permission:homework.view')->name('homework.index');
     Route::post('/homework', [HomeworkController::class, 'store'])->middleware('permission:homework.manage')->name('homework.store');
     Route::get('/homework/{homework}', [HomeworkController::class, 'show'])->middleware('permission:homework.view')->name('homework.show');
+    Route::delete('/homework/{homework}', [HomeworkController::class, 'destroy'])->middleware('permission:homework.manage')->name('homework.destroy');
     Route::post('/homework/{homework}/submit', [HomeworkController::class, 'submit'])->middleware('permission:homework.view')->name('homework.submit');
     Route::post('/homework/{homework}/submissions/{submission}/grade', [HomeworkController::class, 'grade'])->middleware('permission:homework.manage')->name('homework.grade');
 
     Route::get('/notices', [NoticeController::class, 'index'])->middleware('permission:notices.view')->name('notices.index');
     Route::post('/notices', [NoticeController::class, 'store'])->middleware('permission:notices.manage')->name('notices.store');
     Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->middleware('permission:notices.manage')->name('notices.destroy');
+    Route::post('/notices/{notice}/toggle', [NoticeController::class, 'toggle'])->middleware('permission:notices.manage')->name('notices.toggle');
 
     Route::middleware('permission:reports.view')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -168,6 +181,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+        Route::post('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
+    });
+
+    Route::post('/bulk/{module}', [BulkActionController::class, 'store'])->name('bulk.store');
+
+    Route::middleware('permission:imports.history')->group(function () {
+        Route::get('/imports/history', [ImportController::class, 'history'])->name('imports.history');
+        Route::get('/imports/{batch}', [ImportController::class, 'show'])->whereNumber('batch')->name('imports.show');
+        Route::get('/imports/{batch}/status', [ImportController::class, 'status'])->whereNumber('batch')->name('imports.status');
+        Route::get('/imports/{batch}/errors', [ImportController::class, 'errors'])->whereNumber('batch')->name('imports.errors');
+    });
+    Route::middleware('permission:imports.manage')->group(function () {
+        Route::get('/imports/{module}/create', [ImportController::class, 'create'])->name('imports.create');
+        Route::get('/imports/{module}/template/{format}', [ImportController::class, 'template'])->name('imports.template');
+        Route::post('/imports/{module}', [ImportController::class, 'store'])->name('imports.store');
+        Route::get('/imports/{batch}/preview', [ImportController::class, 'preview'])->whereNumber('batch')->name('imports.preview');
+        Route::post('/imports/{batch}/confirm', [ImportController::class, 'confirm'])->whereNumber('batch')->name('imports.confirm');
     });
 
     Route::get('/portal/profile', [PortalController::class, 'profile'])->name('portal.profile');
@@ -189,6 +219,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/ai/reports', [AiReportController::class, 'store'])->middleware('throttle:ai')->name('ai.reports.store');
         Route::get('/ai/reports/{report}', [AiReportController::class, 'show'])->name('ai.reports.show');
         Route::get('/ai/reports/{report}/pdf', [AiReportController::class, 'pdf'])->name('ai.reports.pdf');
+        Route::delete('/ai/reports/{report}', [AiReportController::class, 'destroy'])->name('ai.reports.destroy');
     });
 
     Route::middleware('permission:ai.fees')->group(function () {
@@ -214,6 +245,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/ai/teacher/questions/manual', [TeacherAssistantController::class, 'storeQuestion'])->name('ai.teacher.questions.manual');
         Route::put('/ai/teacher/questions/{question}', [TeacherAssistantController::class, 'updateQuestion'])->name('ai.teacher.questions.update');
         Route::post('/ai/teacher/questions/{question}/approve', [TeacherAssistantController::class, 'approveQuestion'])->name('ai.teacher.questions.approve');
+        Route::delete('/ai/teacher/questions/{question}', [TeacherAssistantController::class, 'destroyQuestion'])->name('ai.teacher.questions.destroy');
     });
 
     Route::middleware('permission:online_exams.manage')->group(function () {

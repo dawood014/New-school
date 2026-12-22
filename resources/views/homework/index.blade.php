@@ -17,7 +17,7 @@
     @endif
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Due</th><th></th></tr></thead>
+            <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Due</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($homeworks as $homework)
                 <tr>
@@ -25,7 +25,14 @@
                     <td>{{ $homework->schoolClass?->name }} {{ $homework->section?->name }}</td>
                     <td>{{ $homework->subject?->name }}</td>
                     <td>{{ $homework->due_date->format('d M Y') }}</td>
-                    <td><a class="text-blue-600" href="{{ route('homework.show', $homework) }}">Open</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('homework.show', $homework), 'icon' => '👁'],
+                            ['label' => 'View Submissions', 'url' => route('homework.show', $homework), 'icon' => '📥', 'permission' => 'homework.manage'],
+                            ['label' => 'Download Attachment', 'url' => $homework->attachment_path ? asset('storage/'.$homework->attachment_path) : route('homework.show', $homework), 'icon' => '⬇', 'show' => (bool) $homework->attachment_path, 'target' => '_blank'],
+                            ['label' => 'Delete', 'url' => route('homework.destroy', $homework), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'homework.manage', 'danger' => true, 'confirm' => 'Delete this homework assignment?'],
+                        ]" />
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="py-8 text-center text-slate-500">No homework assigned.</td></tr>

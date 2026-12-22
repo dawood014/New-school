@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Timetable')
 @section('content')
+    <div class="mb-4 flex justify-end"><x-import-toolbar module="timetable" /></div>
     <form method="GET" class="erp-card mb-4 flex flex-wrap gap-2 p-4">
         <select class="erp-input w-40" name="class_id"><option value="">All classes</option>@foreach ($classes as $class)<option value="{{ $class->id }}" @selected($classId == $class->id)>{{ $class->name }}</option>@endforeach</select>
         <select class="erp-input w-40" name="section_id"><option value="">All sections</option>@foreach ($sections as $section)<option value="{{ $section->id }}" @selected($sectionId == $section->id)>{{ $section->name }}</option>@endforeach</select>
@@ -31,9 +32,12 @@
                         <div class="rounded-xl bg-slate-50 px-3 py-2">
                             <p class="font-medium">{{ $slot->subject?->name }} · {{ $slot->schoolClass?->name }} {{ $slot->section?->name }}</p>
                             <p class="text-slate-500">{{ substr($slot->start_time, 0, 5) }} - {{ substr($slot->end_time, 0, 5) }} · {{ $slot->teacher?->fullName() ?? 'Unassigned' }} · {{ $slot->room ?: 'No room' }}</p>
-                            @if (auth()->user()->hasPermission('timetable.manage'))
-                                <form method="POST" action="{{ route('timetable.destroy', $slot) }}">@csrf @method('DELETE')<button class="text-red-600">Remove</button></form>
-                            @endif
+                            <div class="mt-2 flex justify-end">
+                                <x-action-menu :actions="[
+                                    ['label' => 'View Details', 'url' => route('timetable.index', ['class_id' => $slot->school_class_id, 'section_id' => $slot->section_id]), 'icon' => '👁'],
+                                    ['label' => 'Delete', 'url' => route('timetable.destroy', $slot), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'timetable.manage', 'danger' => true, 'confirm' => 'Remove this timetable slot?'],
+                                ]" />
+                            </div>
                         </div>
                     @empty
                         <p class="text-slate-500">No lessons.</p>

@@ -78,6 +78,13 @@ class SchoolClassController extends Controller
         return redirect()->route('classes.show', $class)->with('success', 'Class updated.');
     }
 
+    public function toggleStatus(SchoolClass $class): RedirectResponse
+    {
+        $class->update(['status' => $class->status === 'active' ? 'inactive' : 'active']);
+
+        return back()->with('success', 'Class status updated.');
+    }
+
     public function destroy(SchoolClass $class): RedirectResponse
     {
         if ($class->students()->exists()) {

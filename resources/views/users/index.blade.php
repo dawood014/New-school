@@ -11,12 +11,17 @@
         <select class="erp-input" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select>
         <button class="erp-btn">Create user</button>
     </form>
+    <x-bulk-bar module="users" :actions="[
+        ['value' => 'activate', 'label' => 'Bulk activate', 'permission' => 'users.manage'],
+        ['value' => 'deactivate', 'label' => 'Bulk deactivate', 'permission' => 'users.manage'],
+    ]" />
     <div class="erp-card overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th><input type="checkbox" data-select-all></th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Update</th><th>Actions</th></tr></thead>
             <tbody>
             @foreach ($users as $user)
                 <tr>
+                    <td><input type="checkbox" data-row-select value="{{ $user->id }}"></td>
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->email }}</td>
                     <td>{{ $user->role?->name ?? 'Unassigned' }}</td>
@@ -31,6 +36,12 @@
                             <select class="erp-input w-28" name="status"><option value="active" @selected($user->status==='active')>Active</option><option value="inactive" @selected($user->status==='inactive')>Inactive</option></select>
                             <button class="erp-btn-secondary">Update</button>
                         </form>
+                    </td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'Change Status', 'url' => route('users.status', $user), 'method' => 'POST', 'icon' => '🔁', 'permission' => 'users.manage', 'confirm' => 'Change this user status?'],
+                            ['label' => 'Delete', 'url' => route('users.destroy', $user), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'users.manage', 'danger' => true, 'confirm' => 'Delete this user account?', 'show' => $user->id !== auth()->id()],
+                        ]" />
                     </td>
                 </tr>
             @endforeach

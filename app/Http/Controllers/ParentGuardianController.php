@@ -21,6 +21,7 @@ class ParentGuardianController extends Controller
                     ->orWhere('last_name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%");
             })
+            ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -59,9 +60,16 @@ class ParentGuardianController extends Controller
 
     public function show(ParentGuardian $parent): View
     {
-        $parent->load('students.schoolClass', 'students.section');
+        $parent->load('students.schoolClass', 'students.section', 'user');
 
         return view('parents.show', compact('parent'));
+    }
+
+    public function print(ParentGuardian $parent): View
+    {
+        $parent->load('students.schoolClass', 'students.section');
+
+        return view('print.parent', compact('parent'));
     }
 
     public function edit(ParentGuardian $parent): View
@@ -80,9 +88,22 @@ class ParentGuardianController extends Controller
 
     public function destroy(ParentGuardian $parent): RedirectResponse
     {
-        $parent->delete();
+        return back()->with('error', 'Parent records cannot be deleted directly. Use archive instead.');
+    }
 
-        return redirect()->route('parents.index')->with('success', 'Parent archived.');
+    public function archive(Request $request, ParentGuardian $parent): RedirectResponse
+    {
+        $data = $request->validate([
+            'notes' => ['required', 'string', 'max:500'],
+        ]);
+
+        $parent->update(['status' => 'inactive']);
+        if ($parent->user) {
+            $parent->user->update(['status' => 'inactive']);
+        }
+        \App\Models\ActivityLog::record('parent.archived', 'Archived parent '.$parent->fullName().'. '.$data['notes']);
+
+        return redirect()->route('parents.index')->with('success', 'Parent archived. Linked student records were preserved.');
     }
 
     private function validated(Request $request, ?int $parentId = null): array
@@ -95,6 +116,7 @@ class ParentGuardianController extends Controller
             'occupation' => ['nullable', 'string', 'max:100'],
             'relation' => ['required', 'in:father,mother,guardian'],
             'address' => ['nullable', 'string'],
+            'status' => ['nullable', 'in:active,inactive'],
             'create_login' => ['nullable', 'boolean'],
             'password' => ['nullable', 'string', 'min:6'],
         ]);

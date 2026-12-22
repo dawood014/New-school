@@ -57,6 +57,7 @@ class AttendanceController extends Controller
             'sectionId' => $sectionId,
             'summary' => $summary,
             'month' => $month,
+            'recent' => Attendance::query()->with('student')->latest('attendance_date')->limit(25)->get(),
         ]);
     }
 

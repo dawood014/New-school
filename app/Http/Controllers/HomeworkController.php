@@ -63,6 +63,13 @@ class HomeworkController extends Controller
         return back()->with('success', 'Homework assigned.');
     }
 
+    public function destroy(Homework $homework): RedirectResponse
+    {
+        $homework->delete();
+
+        return redirect()->route('homework.index')->with('success', 'Homework deleted.');
+    }
+
     public function show(Homework $homework): View
     {
         $homework->load(['schoolClass', 'section', 'subject', 'teacher', 'submissions.student']);

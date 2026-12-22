@@ -38,19 +38,20 @@ class RoleSeeder extends Seeder
                 'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage',
                 'timetable.view', 'homework.view', 'notices.view', 'notices.manage', 'reports.view',
                 'ai.assistant', 'ai.analytics', 'ai.reports', 'online_exams.manage',
+                'imports.manage', 'imports.history',
             ],
             'accountant' => [
                 'dashboard.view', 'students.view', 'fees.view', 'fees.manage', 'reports.view', 'notices.view',
-                'ai.fees', 'ai.reports',
+                'ai.fees', 'ai.reports', 'imports.manage', 'imports.history',
             ],
             'teacher' => [
                 'dashboard.view', 'students.view', 'attendance.view', 'attendance.manage',
                 'exams.view', 'exams.manage', 'timetable.view', 'homework.view', 'homework.manage', 'notices.view',
-                'ai.teacher', 'ai.analytics', 'online_exams.manage',
+                'ai.teacher', 'ai.analytics', 'online_exams.manage', 'imports.manage', 'imports.history',
             ],
             'examination_controller' => [
                 'dashboard.view', 'students.view', 'exams.view', 'exams.manage', 'reports.view', 'notices.view',
-                'ai.analytics', 'ai.reports', 'online_exams.manage',
+                'ai.analytics', 'ai.reports', 'online_exams.manage', 'imports.manage', 'imports.history',
             ],
             'student' => [
                 'dashboard.view', 'attendance.view', 'exams.view', 'fees.view',

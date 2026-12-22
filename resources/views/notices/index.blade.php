@@ -20,23 +20,34 @@
             <button class="erp-btn">Save notice</button>
         </form>
     @endif
-    <div class="space-y-3">
-        @forelse ($notices as $notice)
-            <div class="erp-card p-5">
-                <div class="flex justify-between gap-3">
-                    <div>
-                        <h3 class="font-semibold">{{ $notice->title }}</h3>
-                        <p class="mt-2 text-sm text-slate-600">{{ $notice->body }}</p>
-                        <p class="mt-2 text-xs text-slate-400">{{ ucfirst($notice->audience) }} · {{ $notice->is_published ? 'Published' : 'Draft' }}</p>
-                    </div>
-                    @if (auth()->user()->hasPermission('notices.manage'))
-                        <form method="POST" action="{{ route('notices.destroy', $notice) }}">@csrf @method('DELETE')<button class="text-red-600">Delete</button></form>
-                    @endif
-                </div>
-            </div>
-        @empty
-            <p class="text-slate-500">No notices available.</p>
-        @endforelse
+    <div class="erp-card overflow-hidden">
+        <table class="erp-table">
+            <thead><tr><th>Title</th><th>Audience</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @forelse ($notices as $notice)
+                <tr>
+                    <td>
+                        <p class="font-medium">{{ $notice->title }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ \Illuminate\Support\Str::limit($notice->body, 90) }}</p>
+                    </td>
+                    <td>{{ ucfirst($notice->audience) }}</td>
+                    <td>{{ $notice->is_published ? 'Published' : 'Draft' }}</td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('notices.index').'#notice-'.$notice->id, 'icon' => '👁'],
+                            ['label' => $notice->is_published ? 'Unpublish' : 'Publish', 'url' => route('notices.toggle', $notice), 'method' => 'POST', 'icon' => '🔁', 'permission' => 'notices.manage', 'confirm' => 'Change the publish status of this notice?'],
+                            ['label' => 'Delete', 'url' => route('notices.destroy', $notice), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'notices.manage', 'danger' => true, 'confirm' => 'Delete this notice?'],
+                        ]" />
+                    </td>
+                </tr>
+                <tr id="notice-{{ $notice->id }}" class="bg-slate-50">
+                    <td colspan="4" class="text-sm text-slate-600">{{ $notice->body }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="py-8 text-center text-slate-500">No notices available.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
     <div class="mt-4">{{ $notices->links() }}</div>
 @endsection

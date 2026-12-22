@@ -39,6 +39,7 @@
                         ['notices.index', 'Notices', 'notices.view'],
                         ['reports.index', 'Reports', 'reports.view'],
                         ['users.index', 'Users & Roles', 'users.manage'],
+                        ['imports.history', 'Import History', 'imports.history'],
                     ];
                     $aiLinks = [
                         ['ai.analytics', 'AI Student Analytics', 'ai.analytics'],
@@ -80,35 +81,43 @@
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <header class="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-4 lg:px-8">
-                <div>
-                    <p class="text-xs uppercase tracking-wide text-slate-400">@yield('eyebrow', 'School administration')</p>
-                    <h2 class="text-xl font-semibold">@yield('title', 'Dashboard')</h2>
-                    <details class="mt-3 lg:hidden">
-                        <summary class="cursor-pointer text-sm font-medium text-blue-600">Menu</summary>
-                        <div class="mt-2 grid gap-1 text-sm">
-                            @foreach ($links as [$route, $label, $permission])
-                                @if (auth()->user()->hasPermission($permission))
-                                    <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
-                                @endif
-                            @endforeach
-                            @foreach ($aiLinks as [$route, $label, $permission])
-                                @if (auth()->user()->hasPermission($permission) && ($route !== 'my-exams.index' || auth()->user()->hasRole('student')))
-                                    <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
-                                @endif
-                            @endforeach
-                        </div>
-                    </details>
-                </div>
-                <div class="flex items-center gap-3">
-                    <div class="hidden text-right sm:block">
-                        <p class="text-sm font-medium">{{ auth()->user()->name }}</p>
-                        <p class="text-xs text-slate-500">{{ auth()->user()->email }}</p>
+            <header class="border-b border-slate-200 bg-white px-4 py-4 lg:px-8">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="min-w-0">
+                        @if (\App\Support\Navigation::shouldShowBack())
+                            <div class="mb-3">
+                                <x-back-button />
+                            </div>
+                        @endif
+                        <x-breadcrumbs :current="trim($__env->yieldContent('title', 'Dashboard'))" />
+                        <p class="mt-2 text-xs uppercase tracking-wide text-slate-400">@yield('eyebrow', 'School administration')</p>
+                        <h2 class="text-xl font-semibold">@yield('title', 'Dashboard')</h2>
+                        <details class="mt-3 lg:hidden">
+                            <summary class="cursor-pointer text-sm font-medium text-blue-600">Menu</summary>
+                            <div class="mt-2 grid gap-1 text-sm">
+                                @foreach ($links as [$route, $label, $permission])
+                                    @if (auth()->user()->hasPermission($permission))
+                                        <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
+                                    @endif
+                                @endforeach
+                                @foreach ($aiLinks as [$route, $label, $permission])
+                                    @if (auth()->user()->hasPermission($permission) && ($route !== 'my-exams.index' || auth()->user()->hasRole('student')))
+                                        <a href="{{ route($route) }}" class="rounded-lg px-2 py-1 hover:bg-slate-100">{{ $label }}</a>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </details>
                     </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="erp-btn-secondary" type="submit">Logout</button>
-                    </form>
+                    <div class="flex items-center gap-3 self-start">
+                        <div class="hidden text-right sm:block">
+                            <p class="text-sm font-medium">{{ auth()->user()->name }}</p>
+                            <p class="text-xs text-slate-500">{{ auth()->user()->email }}</p>
+                        </div>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="erp-btn-secondary" type="submit">Logout</button>
+                        </form>
+                    </div>
                 </div>
             </header>
 
@@ -133,6 +142,17 @@
             @stack('scripts')
         </div>
     </div>
+    <div id="erp-confirm-modal" class="erp-modal" hidden>
+        <div class="erp-modal-card">
+            <h3 class="text-lg font-semibold">Please confirm</h3>
+            <p id="erp-confirm-text" class="mt-2 text-sm text-slate-600"></p>
+            <div class="mt-4 flex justify-end gap-2">
+                <button type="button" class="erp-btn-secondary" id="erp-confirm-cancel">Cancel</button>
+                <button type="button" class="erp-btn" id="erp-confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <script src="{{ asset('js/erp.js') }}"></script>
     @if (auth()->user()->hasPermission('ai.assistant'))
         @include('ai.partials.assistant-widget')
     @endif

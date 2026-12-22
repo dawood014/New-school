@@ -6,6 +6,13 @@
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Pending invoices</p><p class="text-2xl font-semibold">{{ $pending }}</p></div>
     </div>
 
+    <div class="mb-4 flex flex-wrap justify-end gap-2">
+        <x-import-toolbar module="fees" />
+        @if (auth()->user()->hasPermission('fees.manage') && auth()->user()->hasPermission('imports.manage'))
+            <a class="erp-btn-secondary" href="{{ route('imports.create', 'payments') }}">Import fee payments</a>
+        @endif
+    </div>
+
     @if (auth()->user()->hasPermission('fees.manage'))
         <div class="grid gap-4 xl:grid-cols-3">
             <form method="POST" action="{{ route('fees.types.store') }}" class="erp-card space-y-3 p-5">
@@ -38,7 +45,7 @@
 
     <div class="erp-card mt-6 overflow-hidden">
         <table class="erp-table">
-            <thead><tr><th>Invoice</th><th>Student</th><th>Month</th><th>Total</th><th>Paid</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Invoice</th><th>Student</th><th>Month</th><th>Total</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($invoices as $invoice)
                 <tr>
@@ -48,7 +55,14 @@
                     <td>{{ number_format($invoice->total_amount, 2) }}</td>
                     <td>{{ number_format($invoice->paid_amount, 2) }}</td>
                     <td>{{ ucfirst($invoice->status) }}</td>
-                    <td><a class="text-blue-600" href="{{ route('fees.show', $invoice) }}">Open</a></td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View Details', 'url' => route('fees.show', $invoice), 'icon' => '👁'],
+                            ['label' => 'Record Payment', 'url' => route('fees.show', $invoice), 'icon' => '💳', 'permission' => 'fees.manage', 'show' => $invoice->balance() > 0],
+                            ['label' => 'Print', 'url' => route('fees.print', $invoice), 'icon' => '🖨', 'target' => '_blank'],
+                            ['label' => 'View Student', 'url' => $invoice->student ? route('students.show', $invoice->student) : route('fees.show', $invoice), 'icon' => '🎓', 'permission' => 'students.view', 'show' => (bool) $invoice->student],
+                        ]" />
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="py-8 text-center text-slate-500">No invoices yet.</td></tr>

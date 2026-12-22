@@ -13,7 +13,7 @@ class ParentGuardian extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id', 'first_name', 'last_name', 'email', 'phone', 'occupation', 'relation', 'address',
+        'user_id', 'first_name', 'last_name', 'email', 'phone', 'occupation', 'relation', 'address', 'status',
     ];
 
     public function user(): BelongsTo

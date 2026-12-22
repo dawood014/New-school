@@ -125,10 +125,35 @@ class StudentController extends Controller
 
     public function destroy(Student $student): RedirectResponse
     {
-        $student->delete();
-        ActivityLog::record('student.deleted', 'Archived student '.$student->fullName());
+        return back()->with('error', 'Student records cannot be deleted directly. Use archive instead.');
+    }
 
-        return redirect()->route('students.index')->with('success', 'Student archived.');
+    public function archive(Request $request, Student $student): RedirectResponse
+    {
+        $data = $request->validate([
+            'notes' => ['required', 'string', 'max:500'],
+        ]);
+
+        $student->update(['status' => 'withdrawn']);
+        StudentHistory::query()->create([
+            'student_id' => $student->id,
+            'academic_session_id' => $student->academic_session_id,
+            'school_class_id' => $student->school_class_id,
+            'section_id' => $student->section_id,
+            'action' => 'archived',
+            'notes' => $data['notes'],
+            'performed_by' => auth()->id(),
+        ]);
+        ActivityLog::record('student.archived', 'Archived student '.$student->fullName());
+
+        return redirect()->route('students.index')->with('success', 'Student archived. Academic and fee history were preserved.');
+    }
+
+    public function print(Student $student): View
+    {
+        $student->load(['schoolClass', 'section', 'parentGuardian', 'histories', 'attendances', 'invoices', 'results.examination']);
+
+        return view('print.student', compact('student'));
     }
 
     public function promote(Request $request, Student $student): RedirectResponse

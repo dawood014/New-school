@@ -108,11 +108,31 @@
         </div>
     </div>
 
-    <div class="erp-card mt-6 overflow-hidden">
+    <div class="mt-6 mb-3 flex justify-end"><x-import-toolbar module="question_bank" /></div>
+    <div class="erp-card overflow-hidden">
         <div class="border-b px-4 py-3 font-semibold">Question bank</div>
+        <table class="erp-table">
+            <thead><tr><th>Question</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach ($questions as $question)
+                <tr>
+                    <td>{{ \Illuminate\Support\Str::limit($question->question_text, 80) }}</td>
+                    <td>{{ $question->type }}</td>
+                    <td>{{ ucfirst($question->status) }}</td>
+                    <td class="text-right">
+                        <x-action-menu :actions="[
+                            ['label' => 'View / Edit', 'url' => route('ai.teacher').'#question-'.$question->id, 'icon' => '👁'],
+                            ['label' => 'Approve', 'url' => route('ai.teacher.questions.approve', $question), 'method' => 'POST', 'icon' => '✔', 'show' => $question->status !== 'approved', 'confirm' => 'Approve this question for reuse?'],
+                            ['label' => 'Delete', 'url' => route('ai.teacher.questions.destroy', $question), 'method' => 'DELETE', 'icon' => '🗑', 'danger' => true, 'confirm' => 'Delete this question from the bank?'],
+                        ]" />
+                    </td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
         <div class="divide-y">
             @forelse ($questions as $question)
-                <div class="p-4">
+                <div class="p-4" id="question-{{ $question->id }}">
                     <form method="POST" action="{{ route('ai.teacher.questions.update', $question) }}" class="space-y-2">
                         @csrf
                         @method('PUT')

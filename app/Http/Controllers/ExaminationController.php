@@ -46,6 +46,13 @@ class ExaminationController extends Controller
         return redirect()->route('exams.show', $exam)->with('success', 'Examination created.');
     }
 
+    public function print(Examination $exam): View
+    {
+        $exam->load(['academicSession', 'subjects.schoolClass', 'subjects.subject', 'results.student.schoolClass']);
+
+        return view('print.exam', compact('exam'));
+    }
+
     public function show(Examination $exam): View
     {
         $exam->load(['academicSession', 'subjects.schoolClass', 'subjects.subject', 'results.student.schoolClass']);

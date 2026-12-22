@@ -208,3 +208,141 @@ body {
 .ai-widget-form button:disabled {
     opacity: 0.6;
 }
+
+.erp-action { position: relative; display: inline-flex; justify-content: flex-end; }
+.erp-action-toggle {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.7rem;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.erp-action-toggle:hover, .erp-action.is-open .erp-action-toggle { border-color: #2563eb; color: #1d4ed8; }
+.erp-action-menu {
+    z-index: 80;
+    min-width: 13.5rem;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+    padding: 0.35rem;
+}
+.erp-action-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.55rem;
+    border: 0;
+    background: transparent;
+    border-radius: 0.65rem;
+    padding: 0.5rem 0.65rem;
+    color: #334155;
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+}
+.erp-action-item:hover { background: #f1f5f9; }
+.erp-action-item.is-danger { color: #b91c1c; }
+.erp-action-icon { width: 1.1rem; text-align: center; }
+.erp-bulk-bar {
+    border: 1px solid #dbeafe;
+    background: #eff6ff;
+    border-radius: 1rem;
+    padding: 0.75rem 1rem;
+}
+.erp-dropzone {
+    border: 2px dashed #93c5fd;
+    border-radius: 1rem;
+    background: #f8fbff;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+}
+.erp-dropzone.is-active { border-color: #2563eb; background: #eff6ff; }
+.erp-progress {
+    height: 0.6rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e2e8f0;
+}
+.erp-progress > span { display: block; height: 100%; background: #2563eb; }
+.erp-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+    padding: 1rem;
+}
+.erp-modal[hidden] { display: none; }
+.erp-modal-card {
+    width: min(28rem, 100%);
+    border-radius: 1rem;
+    background: #fff;
+    padding: 1.25rem;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+}
+.erp-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #334155;
+    text-decoration: none;
+    line-height: 1.2;
+}
+.erp-back:hover,
+.erp-back:focus-visible {
+    border-color: #2563eb;
+    color: #1d4ed8;
+    outline: none;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+.erp-back-icon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+}
+.erp-breadcrumbs {
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+.erp-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.erp-breadcrumbs a {
+    color: #2563eb;
+    text-decoration: none;
+}
+.erp-breadcrumbs a:hover,
+.erp-breadcrumbs a:focus-visible {
+    text-decoration: underline;
+}
+.erp-breadcrumb-sep {
+    margin: 0 0.3rem;
+    color: #94a3b8;
+}
+@media (max-width: 640px) {
+    .erp-table { display: block; overflow-x: auto; }
+    .erp-action-menu { min-width: 12rem; }
+    .erp-back { padding: 0.45rem 0.75rem; }
+}

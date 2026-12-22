@@ -54,6 +54,17 @@ class UserController extends Controller
         return back()->with('success', 'User updated.');
     }
 
+    public function toggleStatus(User $user): RedirectResponse
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'You cannot change your own account status.');
+        }
+
+        $user->update(['status' => $user->status === 'active' ? 'inactive' : 'active']);
+
+        return back()->with('success', 'User status updated.');
+    }
+
     public function destroy(User $user): RedirectResponse
     {
         if ($user->id === auth()->id()) {

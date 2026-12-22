@@ -70,6 +70,13 @@ class TeacherController extends Controller
         return view('teachers.show', compact('teacher'));
     }
 
+    public function print(Teacher $teacher): View
+    {
+        $teacher->load(['classSections.schoolClass', 'classSections.section']);
+
+        return view('print.teacher', compact('teacher'));
+    }
+
     public function edit(Teacher $teacher): View
     {
         return view('teachers.edit', compact('teacher'));
@@ -95,8 +102,17 @@ class TeacherController extends Controller
     public function destroy(Teacher $teacher): RedirectResponse
     {
         $teacher->delete();
+        ActivityLog::record('teacher.archived', 'Archived teacher '.$teacher->fullName());
 
         return redirect()->route('teachers.index')->with('success', 'Teacher archived.');
+    }
+
+    public function toggleStatus(Teacher $teacher): RedirectResponse
+    {
+        $teacher->update(['status' => $teacher->status === 'active' ? 'inactive' : 'active']);
+        ActivityLog::record('teacher.status', 'Changed teacher status for '.$teacher->fullName());
+
+        return back()->with('success', 'Teacher status updated.');
     }
 
     private function validated(Request $request, ?int $teacherId = null): array

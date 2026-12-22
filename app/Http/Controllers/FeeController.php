@@ -100,6 +100,13 @@ class FeeController extends Controller
         return view('fees.show', compact('invoice'));
     }
 
+    public function print(FeeInvoice $invoice): View
+    {
+        $invoice->load(['student.schoolClass', 'student.section', 'items', 'payments']);
+
+        return view('print.invoice', compact('invoice'));
+    }
+
     public function pay(Request $request, FeeInvoice $invoice): RedirectResponse
     {
         $data = $request->validate([
