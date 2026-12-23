@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Examination extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['academic_session_id', 'name', 'type', 'start_date', 'end_date', 'status'];
 
     protected function casts(): array

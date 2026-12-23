@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExaminationSubject extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'examination_id', 'school_class_id', 'subject_id', 'exam_date', 'start_time',
         'duration_minutes', 'total_marks', 'passing_marks',

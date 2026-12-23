@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Mark extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'examination_subject_id', 'student_id', 'obtained_marks', 'is_absent', 'remarks', 'entered_by',
     ];

@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\StudentHistory;
 use App\Models\User;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -232,7 +233,7 @@ class StudentController extends Controller
             'school_class_id' => ['required', 'exists:school_classes,id'],
             'section_id' => ['required', 'exists:sections,id'],
             'parent_guardian_id' => ['nullable', 'exists:parent_guardians,id'],
-            'admission_no' => ['required', 'string', 'max:50', 'unique:students,admission_no,'.($studentId ?? 'NULL')],
+            'admission_no' => ['required', 'string', 'max:50', SchoolUnique::rule('students', 'admission_no', $studentId)],
             'roll_no' => ['nullable', 'string', 'max:50'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],

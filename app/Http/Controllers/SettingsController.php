@@ -31,10 +31,23 @@ class SettingsController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
             'academic_session_id' => ['nullable', 'exists:academic_sessions,id'],
+            'brand_color' => ['nullable', 'string', 'max:20'],
+            'report_header' => ['nullable', 'string', 'max:180'],
+            'custom_domain' => ['nullable', 'string', 'max:150'],
         ]);
 
         DB::transaction(function () use ($data) {
             SchoolSetting::current()->update($data);
+            if (auth()->user()?->school_id) {
+                \App\Models\School::query()->whereKey(auth()->user()->school_id)->update([
+                    'name' => $data['school_name'],
+                    'email' => $data['email'] ?? null,
+                    'phone' => $data['phone'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'brand_color' => $data['brand_color'] ?? '#2563eb',
+                    'custom_domain' => $data['custom_domain'] ?? null,
+                ]);
+            }
 
             if (! empty($data['academic_session_id'])) {
                 AcademicSession::query()->update(['is_current' => false]);

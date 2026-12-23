@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 
 class WhatsappSetting extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'phone_number_id', 'business_account_id', 'access_token', 'webhook_verify_token', 'templates', 'is_enabled',
     ];

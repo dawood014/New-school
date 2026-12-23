@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Notice extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'title', 'body', 'audience', 'published_at', 'expires_at', 'is_published', 'created_by',
     ];

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OnlineExamAttempt extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'online_exam_id', 'student_id', 'started_at', 'submitted_at', 'expires_at', 'status', 'ip_address', 'user_agent',
     ];

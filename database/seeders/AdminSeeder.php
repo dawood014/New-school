@@ -28,6 +28,7 @@ class AdminSeeder extends Seeder
                 ['email' => $email],
                 [
                     'role_id' => $role?->id,
+                    'school_id' => $roleSlug === 'super_admin' ? null : \App\Models\School::query()->value('id'),
                     'name' => $name,
                     'phone' => '03001234567',
                     'password' => 'password',

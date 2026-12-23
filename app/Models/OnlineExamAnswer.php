@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OnlineExamAnswer extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'online_exam_attempt_id', 'online_exam_question_id', 'answer_text', 'selected_option',
         'is_correct', 'auto_marks', 'ai_suggested_marks', 'teacher_marks', 'feedback',

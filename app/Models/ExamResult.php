@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExamResult extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'examination_id', 'student_id', 'total_marks', 'obtained_marks', 'percentage',
         'grade', 'position', 'status', 'published_at',

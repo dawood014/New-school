@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ParentGuardian;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ class ParentGuardianController extends Controller
         return $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['nullable', 'email', 'unique:parent_guardians,email,'.($parentId ?? 'NULL')],
+            'email' => ['nullable', 'email', SchoolUnique::rule('parent_guardians', 'email', $parentId)],
             'phone' => ['required', 'string', 'max:30'],
             'occupation' => ['nullable', 'string', 'max:100'],
             'relation' => ['required', 'in:father,mother,guardian'],

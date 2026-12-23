@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,10 +11,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Teacher extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToSchool, HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id', 'employee_id', 'first_name', 'last_name', 'email', 'phone', 'gender',
+        'school_id', 'branch_id', 'user_id', 'employee_id', 'first_name', 'last_name', 'email', 'phone', 'gender',
         'date_of_birth', 'joining_date', 'qualification', 'specialization', 'address',
         'photo_path', 'status',
     ];

@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OnlineExam extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
-        'created_by', 'academic_session_id', 'school_class_id', 'section_id', 'subject_id', 'title',
+        'school_id', 'created_by', 'academic_session_id', 'school_class_id', 'section_id', 'subject_id', 'title',
         'instructions', 'chapters', 'topics', 'exam_date', 'start_time', 'end_time', 'duration_minutes',
         'total_marks', 'passing_marks', 'type', 'status',
     ];

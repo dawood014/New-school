@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 
 class AiSetting extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['is_enabled', 'student_learning_enabled', 'model', 'monthly_request_limit'];
 
     protected function casts(): array

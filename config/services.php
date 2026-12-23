@@ -35,4 +35,22 @@ return [
         ],
     ],
 
+    'jazzcash' => [
+        'merchant_id' => env('JAZZCASH_MERCHANT_ID'),
+        'password' => env('JAZZCASH_PASSWORD'),
+        'integrity_salt' => env('JAZZCASH_INTEGRITY_SALT'),
+        'sandbox' => env('JAZZCASH_SANDBOX', true),
+    ],
+
+    'easypaisa' => [
+        'store_id' => env('EASYPAISA_STORE_ID'),
+        'hash_key' => env('EASYPAISA_HASH_KEY'),
+    ],
+
+    'sms' => [
+        'endpoint' => env('SMS_ENDPOINT'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender' => env('SMS_SENDER'),
+    ],
+
 ];

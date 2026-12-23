@@ -14,6 +14,7 @@ class UserController extends Controller
     {
         $users = User::query()
             ->with('role')
+            ->when(! $request->user()->hasRole('super_admin'), fn ($query) => $query->where('school_id', $request->user()->school_id))
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('name', 'like', "%{$search}%")
@@ -41,6 +42,10 @@ class UserController extends Controller
             'status' => ['required', 'in:active,inactive'],
         ]);
 
+        $data['school_id'] = $request->user()->hasRole('super_admin')
+            ? ($data['school_id'] ?? null)
+            : $request->user()->school_id;
+
         User::query()->create($data);
 
         return back()->with('success', 'User created.');
@@ -48,6 +53,7 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->authorizeSchoolUser($request, $user);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'unique:users,email,'.$user->id],
@@ -68,6 +74,7 @@ class UserController extends Controller
 
     public function toggleStatus(User $user): RedirectResponse
     {
+        $this->authorizeSchoolUser(request(), $user);
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot change your own account status.');
         }
@@ -79,6 +86,7 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
+        $this->authorizeSchoolUser(request(), $user);
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot delete your own account.');
         }
@@ -101,5 +109,13 @@ class UserController extends Controller
     public function edit(User $user): View
     {
         return redirect()->route('users.index');
+    }
+
+    private function authorizeSchoolUser(Request $request, User $user): void
+    {
+        abort_unless(
+            $request->user()->hasRole('super_admin') || (int) $user->school_id === (int) $request->user()->school_id,
+            404
+        );
     }
 }

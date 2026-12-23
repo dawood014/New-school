@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -119,13 +120,11 @@ class TeacherController extends Controller
 
     private function validated(Request $request, ?int $teacherId = null): array
     {
-        $emailRule = 'unique:teachers,email,'.($teacherId ?? 'NULL');
-
         return $request->validate([
-            'employee_id' => ['required', 'string', 'max:50', 'unique:teachers,employee_id,'.($teacherId ?? 'NULL')],
+            'employee_id' => ['required', 'string', 'max:50', SchoolUnique::rule('teachers', 'employee_id', $teacherId)],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', $emailRule],
+            'email' => ['required', 'email', SchoolUnique::rule('teachers', 'email', $teacherId)],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', 'in:male,female,other'],
             'date_of_birth' => ['nullable', 'date'],

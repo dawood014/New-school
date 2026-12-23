@@ -34,5 +34,14 @@
                 <button class="erp-btn w-full">Save payment</button>
             </form>
         @endif
+        @if ($invoice->balance() > 0 && (auth()->user()->hasRole(['student', 'parent']) || auth()->user()->hasPermission('fees.manage')))
+            <form method="POST" action="{{ route('payments.start', $invoice) }}" class="erp-card mt-4 space-y-3 p-5">
+                @csrf
+                <h3 class="font-semibold">Pay online with JazzCash</h3>
+                <p class="text-sm text-slate-500">Card details are entered on JazzCash, not in this school system. Payment is recorded only after a verified gateway response.</p>
+                <input class="erp-input" type="number" step="0.01" name="amount" value="{{ $invoice->balance() }}" required>
+                <button class="erp-btn w-full">Pay online</button>
+            </form>
+        @endif
     </div>
 @endsection

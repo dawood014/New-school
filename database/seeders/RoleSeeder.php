@@ -38,29 +38,33 @@ class RoleSeeder extends Seeder
                 'attendance.view', 'attendance.manage', 'exams.view', 'exams.manage',
                 'timetable.view', 'homework.view', 'notices.view', 'notices.manage', 'reports.view',
                 'ai.assistant', 'ai.analytics', 'ai.reports', 'online_exams.manage',
-                'imports.manage', 'imports.history',
+                'imports.manage', 'imports.history', 'admissions.view', 'admissions.manage',
+                'communication.use', 'communication.manage', 'discipline.view', 'discipline.manage',
+                'events.view', 'events.manage', 'certificates.manage',
             ],
             'accountant' => [
                 'dashboard.view', 'students.view', 'fees.view', 'fees.manage', 'reports.view', 'notices.view',
-                'ai.fees', 'ai.reports', 'imports.manage', 'imports.history',
+                'ai.fees', 'ai.reports', 'imports.manage', 'imports.history', 'payments.manage', 'events.view', 'accounting.manage',
             ],
             'teacher' => [
                 'dashboard.view', 'students.view', 'attendance.view', 'attendance.manage',
                 'exams.view', 'exams.manage', 'timetable.view', 'homework.view', 'homework.manage', 'notices.view',
                 'ai.teacher', 'ai.analytics', 'online_exams.manage', 'imports.manage', 'imports.history',
+                'communication.use', 'discipline.view', 'events.view',
             ],
             'examination_controller' => [
                 'dashboard.view', 'students.view', 'exams.view', 'exams.manage', 'reports.view', 'notices.view',
-                'ai.analytics', 'ai.reports', 'online_exams.manage', 'imports.manage', 'imports.history',
+                'ai.analytics', 'ai.reports', 'online_exams.manage', 'imports.manage', 'imports.history', 'events.view',
             ],
             'student' => [
                 'dashboard.view', 'attendance.view', 'exams.view', 'fees.view',
                 'timetable.view', 'homework.view', 'notices.view',
-                'online_exams.take', 'ai.analytics',
+                'online_exams.take', 'ai.analytics', 'events.view',
             ],
             'parent' => [
                 'dashboard.view', 'attendance.view', 'exams.view', 'fees.view',
                 'homework.view', 'notices.view', 'ai.analytics',
+                'communication.use', 'discipline.view', 'events.view',
             ],
         ];
 

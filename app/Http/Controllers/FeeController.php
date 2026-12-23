@@ -8,6 +8,7 @@ use App\Models\FeeStructure;
 use App\Models\FeeType;
 use App\Models\SchoolClass;
 use App\Services\FeeService;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -60,7 +61,7 @@ class FeeController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'code' => ['required', 'string', 'max:30', 'unique:fee_types,code'],
+            'code' => ['required', 'string', 'max:30', SchoolUnique::rule('fee_types', 'code')],
         ]);
         FeeType::query()->create($data);
 

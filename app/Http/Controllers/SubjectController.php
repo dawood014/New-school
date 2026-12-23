@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subject;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -68,7 +69,7 @@ class SubjectController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'code' => ['required', 'string', 'max:30', 'unique:subjects,code,'.($id ?? 'NULL')],
+            'code' => ['required', 'string', 'max:30', SchoolUnique::rule('subjects', 'code', $id)],
             'type' => ['required', 'in:core,elective'],
         ]);
     }

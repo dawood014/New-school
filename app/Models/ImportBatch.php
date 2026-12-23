@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ImportBatch extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'module', 'original_filename', 'stored_path', 'uploaded_by', 'duplicate_strategy', 'status',
         'total_rows', 'valid_rows', 'invalid_rows', 'duplicate_rows', 'successful_rows', 'failed_rows',

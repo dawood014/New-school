@@ -21,6 +21,18 @@ class SidebarMenu
             $items[] = self::link('dashboard', 'Dashboard', 'dashboard', 'home');
         }
 
+        if ($user->hasRole('super_admin')) {
+            $items[] = self::link('platform.dashboard', 'Platform Admin', 'platform.*', 'shield');
+        }
+
+        $items[] = self::link('support.index', 'Support', 'support.*', 'chat');
+        $items[] = self::link('profile', 'My Profile', 'profile', 'student');
+
+        $items[] = self::group('admissions', 'Admissions', 'clipboard', [
+            self::link('admissions.index', 'Applications', 'admissions.*', 'clipboard', 'admissions.view'),
+            self::link('admissions.report', 'Admission Reports', 'admissions.report', 'file', 'admissions.view'),
+        ]);
+
         $items[] = self::group('people', 'People Management', 'users', [
             self::link('students.index', 'Students', 'students.*', 'student', 'students.view'),
             self::link('teachers.index', 'Teachers', 'teachers.*', 'teacher', 'teachers.view'),
@@ -44,14 +56,48 @@ class SidebarMenu
             self::link('staff-attendance.index', 'Teacher Attendance', 'staff-attendance.*', 'check', 'attendance.manage'),
         ]);
 
+        $items[] = self::group('transport', 'Transport Management', 'building', [
+            self::link('transport.index', 'Transport', 'transport.index', 'building', 'transport.manage'),
+            self::link('transport.report', 'Transport Reports', 'transport.report', 'file', 'transport.manage'),
+        ]);
+
+        $items[] = self::group('library', 'Library Management', 'book', [
+            self::link('library.index', 'Library', 'library.index', 'book', 'library.manage'),
+            self::link('library.report', 'Library Reports', 'library.report', 'file', 'library.manage'),
+        ]);
+
+        $items[] = self::group('inventory', 'Inventory Management', 'database', [
+            self::link('inventory.index', 'Inventory & Assets', 'inventory.index', 'database', 'inventory.manage'),
+            self::link('inventory.report', 'Inventory Reports', 'inventory.report', 'file', 'inventory.manage'),
+        ]);
+
+        $items[] = self::group('hr', 'HR Management', 'teacher', [
+            self::link('hr.index', 'HR & Payroll', 'hr.index', 'teacher', 'hr.manage'),
+            self::link('hr.report', 'HR Reports', 'hr.report', 'file', 'hr.manage'),
+        ]);
+
         $items[] = self::group('finance', 'Financial Management', 'wallet', [
             self::link('fees.index', 'Fees', 'fees.*', 'wallet', 'fees.manage'),
+            self::link('payments.index', 'Online Payments', 'payments.*', 'wallet', 'payments.manage'),
+            self::link('accounting.index', 'Accounting', 'accounting.index', 'wallet', 'accounting.manage'),
+            self::link('accounting.reports', 'Financial Reports', 'accounting.reports', 'chart', 'accounting.manage'),
             self::link('ai.fees', 'Fee Intelligence', 'ai.fees*', 'chart', 'ai.fees'),
         ]);
 
         $items[] = self::group('communication', 'Communication', 'megaphone', [
             self::link('notices.index', 'Notices', 'notices.*', 'megaphone', 'notices.view'),
+            self::link('communication.index', 'Parent-Teacher Messages', 'communication.*', 'chat', 'communication.use'),
             self::link('ai.whatsapp', 'WhatsApp Assistant', 'ai.whatsapp*', 'chat', 'ai.whatsapp'),
+        ]);
+
+        $items[] = self::group('services', 'Student Services', 'student', [
+            self::link('discipline.index', 'Discipline', 'discipline.index', 'shield', 'discipline.view'),
+            self::link('discipline.report', 'Discipline Reports', 'discipline.report', 'file', 'discipline.manage'),
+            self::link('certificates.index', 'Certificates', 'certificates.*', 'file', 'certificates.manage'),
+        ]);
+
+        $items[] = self::group('events', 'Events & Calendar', 'calendar', [
+            self::link('events.index', 'School Calendar', 'events.*', 'calendar', 'events.view'),
         ]);
 
         $items[] = self::group('reports', 'Reports & Analytics', 'chart', [
@@ -71,6 +117,7 @@ class SidebarMenu
         $items[] = self::group('settings', 'Settings', 'cog', [
             self::link('settings.general', 'General Settings', 'settings.general', 'cog', 'users.manage'),
             self::link('settings.system', 'System Settings', 'settings.system', 'cog', 'users.manage'),
+            self::link('advanced.index', 'Advanced Operations', 'advanced.*', 'cog', 'advanced.manage'),
             self::link('ai.settings', 'Advanced Settings', 'ai.settings', 'cog', 'ai.settings'),
         ]);
 

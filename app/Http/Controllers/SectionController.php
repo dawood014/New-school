@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Section;
+use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,7 +20,7 @@ class SectionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', 'unique:sections,name'],
+            'name' => ['required', 'string', 'max:50', SchoolUnique::rule('sections', 'name')],
         ]);
 
         Section::query()->create($data);
@@ -30,7 +31,7 @@ class SectionController extends Controller
     public function update(Request $request, Section $section): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', 'unique:sections,name,'.$section->id],
+            'name' => ['required', 'string', 'max:50', SchoolUnique::rule('sections', 'name', $section->id)],
         ]);
 
         $section->update($data);

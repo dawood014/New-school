@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,9 +10,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SchoolClass extends Model
 {
-    use SoftDeletes;
+    use BelongsToSchool, SoftDeletes;
 
-    protected $fillable = ['name', 'numeric_order', 'description', 'status'];
+    protected $fillable = ['school_id', 'branch_id', 'name', 'numeric_order', 'description', 'status'];
 
     public function sections(): BelongsToMany
     {

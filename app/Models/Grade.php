@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 
 class Grade extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['name', 'min_percent', 'max_percent', 'gpa', 'remarks'];
 
     protected function casts(): array

@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FeeInvoice extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
-        'invoice_no', 'student_id', 'academic_session_id', 'billing_month', 'issue_date', 'due_date',
+        'school_id', 'invoice_no', 'student_id', 'academic_session_id', 'billing_month', 'issue_date', 'due_date',
         'subtotal', 'discount', 'scholarship', 'total_amount', 'paid_amount', 'status', 'notes',
     ];
 

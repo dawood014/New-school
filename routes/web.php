@@ -1,17 +1,31 @@
 <?php
 
 use App\Http\Controllers\AcademicSessionController;
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\BulkActionController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AdvancedController;
+use App\Http\Controllers\BiometricIngestController;
+use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CommunicationController;
+use App\Http\Controllers\DisciplineController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExaminationController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\HrController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ParentGuardianController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SchoolClassController;
@@ -22,6 +36,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\TimetableController;
+use App\Http\Controllers\TransportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AI\AiReportController;
 use App\Http\Controllers\AI\AiSettingsController;
@@ -50,11 +65,104 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::get('/admissions/apply', [AdmissionController::class, 'applyForm'])->name('admissions.apply');
+Route::post('/admissions/apply', [AdmissionController::class, 'apply'])->name('admissions.apply.store');
+Route::get('/admissions/track', [AdmissionController::class, 'track'])->name('admissions.track');
+Route::post('/payments/jazzcash/return', [PaymentController::class, 'jazzcashReturn'])->name('payments.jazzcash.return');
+Route::post('/biometric/ingest', [BiometricIngestController::class, 'store'])->name('biometric.ingest');
+
+Route::middleware(['auth', 'subscription'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('/platform', [PlatformController::class, 'dashboard'])->name('platform.dashboard');
+    Route::post('/platform/schools', [PlatformController::class, 'storeSchool'])->name('platform.schools.store');
+    Route::post('/platform/plans', [PlatformController::class, 'storePlan'])->name('platform.plans.store');
+    Route::post('/platform/subscriptions/{subscription}/renew', [PlatformController::class, 'renew'])->whereNumber('subscription')->name('platform.subscriptions.renew');
+
+    Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+    Route::post('/support', [SupportTicketController::class, 'store'])->name('support.store');
+    Route::post('/support/{ticket}/reply', [SupportTicketController::class, 'reply'])->whereNumber('ticket')->name('support.reply');
+
+    Route::middleware('permission:admissions.view')->group(function () {
+        Route::get('/admissions', [AdmissionController::class, 'index'])->name('admissions.index');
+        Route::get('/admissions/report', [AdmissionController::class, 'report'])->name('admissions.report');
+        Route::get('/admissions/{admission}', [AdmissionController::class, 'show'])->whereNumber('admission')->name('admissions.show');
+    });
+    Route::middleware('permission:admissions.manage')->group(function () {
+        Route::get('/admissions/create', [AdmissionController::class, 'create'])->name('admissions.create');
+        Route::post('/admissions', [AdmissionController::class, 'store'])->name('admissions.store');
+        Route::post('/admissions/{admission}/review', [AdmissionController::class, 'review'])->whereNumber('admission')->name('admissions.review');
+        Route::post('/admissions/{admission}/documents', [AdmissionController::class, 'verifyDocument'])->whereNumber('admission')->name('admissions.documents.verify');
+        Route::post('/admissions/{admission}/approve', [AdmissionController::class, 'approve'])->whereNumber('admission')->name('admissions.approve');
+        Route::post('/admissions/{admission}/reject', [AdmissionController::class, 'reject'])->whereNumber('admission')->name('admissions.reject');
+        Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->whereNumber('admission')->name('admissions.enroll');
+    });
+
+    Route::middleware('permission:transport.manage')->group(function () {
+        Route::get('/transport', [TransportController::class, 'index'])->name('transport.index');
+        Route::get('/transport/report', [TransportController::class, 'report'])->name('transport.report');
+        Route::post('/transport/vehicles', [TransportController::class, 'storeVehicle'])->name('transport.vehicles.store');
+        Route::post('/transport/staff', [TransportController::class, 'storeStaff'])->name('transport.staff.store');
+        Route::post('/transport/routes', [TransportController::class, 'storeRoute'])->name('transport.routes.store');
+        Route::post('/transport/stops', [TransportController::class, 'storeStop'])->name('transport.stops.store');
+        Route::post('/transport/assign', [TransportController::class, 'assign'])->name('transport.assign');
+        Route::post('/transport/fees', [TransportController::class, 'generateFees'])->name('transport.fees.generate');
+        Route::post('/transport/fees/{fee}/paid', [TransportController::class, 'markFeePaid'])->whereNumber('fee')->name('transport.fees.paid');
+        Route::post('/transport/maintenance', [TransportController::class, 'storeMaintenance'])->name('transport.maintenance.store');
+        Route::post('/transport/fuel', [TransportController::class, 'storeFuel'])->name('transport.fuel.store');
+        Route::post('/transport/documents', [TransportController::class, 'storeDocument'])->name('transport.documents.store');
+        Route::post('/transport/attendance', [TransportController::class, 'storeAttendance'])->name('transport.attendance.store');
+    });
+
+    Route::middleware('permission:library.manage')->group(function () {
+        Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+        Route::get('/library/report', [LibraryController::class, 'report'])->name('library.report');
+        Route::post('/library/categories', [LibraryController::class, 'storeCategory'])->name('library.categories.store');
+        Route::post('/library/authors', [LibraryController::class, 'storeAuthor'])->name('library.authors.store');
+        Route::post('/library/publishers', [LibraryController::class, 'storePublisher'])->name('library.publishers.store');
+        Route::post('/library/books', [LibraryController::class, 'storeBook'])->name('library.books.store');
+        Route::post('/library/issue', [LibraryController::class, 'issue'])->name('library.issue');
+        Route::post('/library/loans/{loan}/return', [LibraryController::class, 'returnLoan'])->whereNumber('loan')->name('library.return');
+        Route::post('/library/reserve', [LibraryController::class, 'reserve'])->name('library.reserve');
+        Route::post('/library/incidents', [LibraryController::class, 'incident'])->name('library.incidents.store');
+    });
+
+    Route::middleware('permission:inventory.manage')->group(function () {
+        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/report', [InventoryController::class, 'report'])->name('inventory.report');
+        Route::post('/inventory/categories', [InventoryController::class, 'storeCategory'])->name('inventory.categories.store');
+        Route::post('/inventory/locations', [InventoryController::class, 'storeLocation'])->name('inventory.locations.store');
+        Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+        Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
+        Route::post('/inventory/move', [InventoryController::class, 'move'])->name('inventory.move');
+        Route::post('/inventory/orders', [InventoryController::class, 'storeOrder'])->name('inventory.orders.store');
+        Route::post('/inventory/orders/{order}/receive', [InventoryController::class, 'receiveOrder'])->whereNumber('order')->name('inventory.orders.receive');
+        Route::post('/inventory/assets', [InventoryController::class, 'storeAsset'])->name('inventory.assets.store');
+        Route::post('/inventory/assets/maintain', [InventoryController::class, 'maintainAsset'])->name('inventory.assets.maintain');
+        Route::post('/inventory/assets/{asset}/assign', [InventoryController::class, 'assignAsset'])->whereNumber('asset')->name('inventory.assets.assign');
+        Route::post('/inventory/assets/{asset}/status', [InventoryController::class, 'markAsset'])->whereNumber('asset')->name('inventory.assets.status');
+    });
+
+    Route::middleware('permission:hr.manage')->group(function () {
+        Route::get('/hr', [HrController::class, 'index'])->name('hr.index');
+        Route::get('/hr/report', [HrController::class, 'report'])->name('hr.report');
+        Route::post('/hr/departments', [HrController::class, 'storeDepartment'])->name('hr.departments.store');
+        Route::post('/hr/designations', [HrController::class, 'storeDesignation'])->name('hr.designations.store');
+        Route::post('/hr/employees', [HrController::class, 'storeEmployee'])->name('hr.employees.store');
+        Route::post('/hr/salary', [HrController::class, 'storeSalary'])->name('hr.salary.store');
+        Route::post('/hr/attendance', [HrController::class, 'storeAttendance'])->name('hr.attendance.store');
+        Route::post('/hr/leaves', [HrController::class, 'storeLeave'])->name('hr.leaves.store');
+        Route::post('/hr/leaves/{leave}/review', [HrController::class, 'reviewLeave'])->whereNumber('leave')->name('hr.leaves.review');
+        Route::post('/hr/payroll/generate', [HrController::class, 'generatePayroll'])->name('hr.payroll.generate');
+        Route::post('/hr/payroll/{payroll}/approve', [HrController::class, 'approvePayroll'])->whereNumber('payroll')->name('hr.payroll.approve');
+        Route::post('/hr/payroll/{payroll}/pay', [HrController::class, 'payPayroll'])->whereNumber('payroll')->name('hr.payroll.pay');
+        Route::get('/hr/payroll/{payroll}/slip', [HrController::class, 'slip'])->whereNumber('payroll')->name('hr.payroll.slip');
+        Route::post('/hr/performance', [HrController::class, 'storePerformance'])->name('hr.performance.store');
+        Route::post('/hr/documents', [HrController::class, 'storeDocument'])->name('hr.documents.store');
+    });
 
     Route::middleware('permission:users.manage')->group(function () {
         Route::get('/settings/general', [SettingsController::class, 'general'])->name('settings.general');
@@ -159,6 +267,66 @@ Route::middleware('auth')->group(function () {
         Route::post('/fees/structures', [FeeController::class, 'storeStructure'])->name('fees.structures.store');
         Route::post('/fees/generate', [FeeController::class, 'generate'])->name('fees.generate');
         Route::post('/fees/{invoice}/pay', [FeeController::class, 'pay'])->name('fees.pay');
+    });
+    Route::post('/fees/{invoice}/pay-online', [PaymentController::class, 'start'])->name('payments.start');
+    Route::middleware('permission:payments.manage')->group(function () {
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{transaction}/refund', [PaymentController::class, 'refund'])->whereNumber('transaction')->name('payments.refund');
+    });
+
+    Route::middleware('permission:communication.use')->group(function () {
+        Route::get('/communication', [CommunicationController::class, 'index'])->name('communication.index');
+        Route::post('/communication/threads', [CommunicationController::class, 'storeThread'])->name('communication.threads.store');
+        Route::get('/communication/{thread}', [CommunicationController::class, 'show'])->whereNumber('thread')->name('communication.show');
+        Route::post('/communication/{thread}/reply', [CommunicationController::class, 'reply'])->whereNumber('thread')->name('communication.reply');
+        Route::post('/communication/meetings', [CommunicationController::class, 'storeMeeting'])->name('communication.meetings.store');
+        Route::post('/communication/meetings/{meeting}/review', [CommunicationController::class, 'reviewMeeting'])->whereNumber('meeting')->name('communication.meetings.review');
+    });
+
+    Route::middleware('permission:discipline.view')->group(function () {
+        Route::get('/discipline', [DisciplineController::class, 'index'])->name('discipline.index');
+        Route::get('/discipline/report', [DisciplineController::class, 'report'])->name('discipline.report');
+        Route::post('/discipline/categories', [DisciplineController::class, 'storeCategory'])->name('discipline.categories.store');
+        Route::post('/discipline/incidents', [DisciplineController::class, 'storeIncident'])->name('discipline.incidents.store');
+        Route::post('/discipline/rewards', [DisciplineController::class, 'storeReward'])->name('discipline.rewards.store');
+    });
+
+    Route::middleware('permission:events.view')->group(function () {
+        Route::get('/events', [EventController::class, 'index'])->name('events.index');
+        Route::post('/events', [EventController::class, 'store'])->name('events.store');
+        Route::post('/events/{event}/register', [EventController::class, 'register'])->whereNumber('event')->name('events.register');
+    });
+
+    Route::middleware('permission:certificates.manage')->group(function () {
+        Route::get('/certificates', [CertificateController::class, 'index'])->name('certificates.index');
+        Route::post('/certificates/templates', [CertificateController::class, 'storeTemplate'])->name('certificates.templates.store');
+        Route::post('/certificates/issue', [CertificateController::class, 'issue'])->name('certificates.issue');
+        Route::get('/certificates/{certificate}/pdf', [CertificateController::class, 'pdf'])->whereNumber('certificate')->name('certificates.pdf');
+        Route::get('/certificates/students/{student}/id-card', [CertificateController::class, 'studentId'])->name('certificates.student-id');
+        Route::get('/certificates/teachers/{teacher}/id-card', [CertificateController::class, 'teacherId'])->name('certificates.teacher-id');
+        Route::post('/certificates/documents', [CertificateController::class, 'storeDocument'])->name('certificates.documents.store');
+        Route::get('/certificates/documents/{document}', [CertificateController::class, 'downloadDocument'])->whereNumber('document')->name('certificates.documents.download');
+    });
+
+    Route::middleware('permission:accounting.manage')->group(function () {
+        Route::get('/accounting', [AccountingController::class, 'index'])->name('accounting.index');
+        Route::get('/accounting/reports', [AccountingController::class, 'reports'])->name('accounting.reports');
+        Route::post('/accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');
+        Route::post('/accounting/years', [AccountingController::class, 'storeYear'])->name('accounting.years.store');
+        Route::post('/accounting/journals', [AccountingController::class, 'storeJournal'])->name('accounting.journals.store');
+        Route::post('/accounting/journals/{journal}/reverse', [AccountingController::class, 'reverse'])->whereNumber('journal')->name('accounting.journals.reverse');
+    });
+
+    Route::middleware('permission:advanced.manage')->group(function () {
+        Route::get('/advanced', [AdvancedController::class, 'index'])->name('advanced.index');
+        Route::post('/advanced/branches', [AdvancedController::class, 'storeBranch'])->name('advanced.branches.store');
+        Route::post('/advanced/branches/assign', [AdvancedController::class, 'assignBranch'])->name('advanced.branches.assign');
+        Route::post('/advanced/qr/issue', [AdvancedController::class, 'issueQr'])->name('advanced.qr.issue');
+        Route::post('/advanced/qr/scan', [AdvancedController::class, 'scanQr'])->name('advanced.qr.scan');
+        Route::post('/advanced/devices', [AdvancedController::class, 'storeDevice'])->name('advanced.devices.store');
+        Route::post('/advanced/sms', [AdvancedController::class, 'sendSms'])->name('advanced.sms.send');
+        Route::post('/advanced/backup', [AdvancedController::class, 'backup'])->name('advanced.backup');
+        Route::get('/advanced/backup/{backup}', [AdvancedController::class, 'downloadBackup'])->whereNumber('backup')->name('advanced.backup.download');
     });
 
     Route::get('/timetable', [TimetableController::class, 'index'])->middleware('permission:timetable.view')->name('timetable.index');

@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FeeStructure extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'academic_session_id', 'school_class_id', 'fee_type_id', 'amount', 'frequency', 'due_day',
     ];

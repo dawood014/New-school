@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StaffAttendance extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = ['teacher_id', 'attendance_date', 'status', 'remarks', 'marked_by'];
 
     protected function casts(): array

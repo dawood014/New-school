@@ -13,7 +13,7 @@
                     <td>{{ number_format($invoice->paid_amount, 2) }}</td>
                     <td>{{ ucfirst($invoice->status) }}</td>
                     <td class="text-right">
-                        <a class="text-blue-600" href="{{ route('fees.show', $invoice) }}">View</a>
+                        <a class="text-blue-600" href="{{ route('fees.show', $invoice) }}">View / pay</a>
                         ·
                         <a class="text-blue-600" href="{{ route('fees.print', $invoice) }}" target="_blank">Print</a>
                     </td>

@@ -41,6 +41,10 @@
                 </label>
                 <button class="erp-btn w-full" type="submit">Sign in</button>
             </form>
+            <p class="mt-4 text-center text-sm text-slate-500">
+                Applying for admission?
+                <a class="text-blue-600" href="{{ route('admissions.apply') }}">Submit an application</a>
+            </p>
         </div>
     </div>
 </body>
