@@ -5,23 +5,40 @@
         <input class="erp-input w-64" name="search" value="{{ request('search') }}" placeholder="Search notices">
         <button class="erp-btn-secondary" type="submit">Search</button>
     </form>
+    @if (($notifications ?? collect())->isNotEmpty())
+        <div class="erp-card mb-6 p-5">
+            <h3 class="font-semibold">Your notice notifications</h3>
+            <ul class="mt-3 space-y-2 text-sm">
+                @foreach ($notifications as $notification)
+                    <li class="rounded-xl bg-slate-50 px-3 py-2">{{ $notification->notice?->title }} · {{ $notification->created_at?->format('d M Y H:i') }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     @if (auth()->user()->hasPermission('notices.manage'))
-        <form method="POST" action="{{ route('notices.store') }}" class="erp-card mb-6 space-y-3 p-5">
+        @php $editing = $editNotice ?? null; @endphp
+        <form method="POST" action="{{ $editing ? route('notices.update', $editing) : route('notices.store') }}" class="erp-card mb-6 space-y-3 p-5">
             @csrf
-            <input class="erp-input" name="title" placeholder="Title" required>
-            <textarea class="erp-input" name="body" rows="4" required></textarea>
+            @if ($editing) @method('PUT') @endif
+            <h3 class="font-semibold">{{ $editing ? 'Edit notice' : 'Create notice' }}</h3>
+            <input class="erp-input" name="title" placeholder="Title" value="{{ old('title', $editing?->title) }}" required>
+            <textarea class="erp-input" name="body" rows="4" required>{{ old('body', $editing?->body) }}</textarea>
             <div class="grid gap-3 md:grid-cols-3">
                 <select class="erp-input" name="audience">
-                    <option value="all">Everyone</option>
-                    <option value="teachers">Teachers</option>
-                    <option value="students">Students</option>
-                    <option value="parents">Parents</option>
-                    <option value="staff">Staff</option>
+                    @foreach (['all' => 'Everyone', 'teachers' => 'Teachers', 'students' => 'Students', 'parents' => 'Parents', 'staff' => 'Staff'] as $value => $label)
+                        <option value="{{ $value }}" @selected(old('audience', $editing?->audience) === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
-                <input class="erp-input" type="datetime-local" name="expires_at">
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" value="1" checked> Publish now</label>
+                <input class="erp-input" type="datetime-local" name="expires_at" value="{{ old('expires_at', optional($editing?->expires_at)->format('Y-m-d\TH:i')) }}">
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" value="1" @checked(old('is_published', $editing?->is_published ?? true))> Publish now</label>
             </div>
-            <button class="erp-btn">Save notice</button>
+            @unless ($editing)
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notify" value="1"> Send notifications after publishing</label>
+            @endunless
+            <button class="erp-btn">{{ $editing ? 'Update notice' : 'Save notice' }}</button>
+            @if ($editing)
+                <a class="erp-btn-secondary" href="{{ route('notices.index') }}">Cancel edit</a>
+            @endif
         </form>
     @endif
     <div class="erp-card overflow-hidden">
@@ -39,7 +56,9 @@
                     <td class="text-right">
                         <x-action-menu :actions="[
                             ['label' => 'View Details', 'url' => route('notices.index').'#notice-'.$notice->id, 'icon' => '👁'],
+                            ['label' => 'Edit', 'url' => route('notices.index', ['edit' => $notice->id]), 'icon' => '✎', 'permission' => 'notices.manage'],
                             ['label' => $notice->is_published ? 'Unpublish' : 'Publish', 'url' => route('notices.toggle', $notice), 'method' => 'POST', 'icon' => '🔁', 'permission' => 'notices.manage', 'confirm' => 'Change the publish status of this notice?'],
+                            ['label' => 'Send / Notify', 'url' => route('notices.notify', $notice), 'method' => 'POST', 'icon' => '📣', 'permission' => 'notices.manage', 'confirm' => 'Send notifications for this notice?'],
                             ['label' => 'Delete', 'url' => route('notices.destroy', $notice), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'notices.manage', 'danger' => true, 'confirm' => 'Delete this notice?'],
                         ]" />
                     </td>

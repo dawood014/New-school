@@ -19,11 +19,14 @@ class AnalyticsController extends Controller
 
         abort_if($request->student_id && ! $student, 403);
 
+        $canSeeSupport = $request->user()->hasPermission('students.view')
+            && ! $request->user()->hasRole(['student', 'parent']);
+
         return view('ai.analytics', [
             'students' => $students,
             'student' => $student,
             'analysis' => $student ? $analysis->analyze($student) : null,
-            'support' => $request->user()->hasPermission('ai.analytics') ? $analysis->supportList() : collect(),
+            'support' => $canSeeSupport ? $analysis->supportList($students->pluck('id')) : collect(),
         ]);
     }
 

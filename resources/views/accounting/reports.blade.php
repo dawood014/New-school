@@ -4,7 +4,10 @@
     <div class="grid gap-4 md:grid-cols-3">
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Income</p><p class="text-2xl font-semibold">{{ number_format($income, 2) }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Expenses</p><p class="text-2xl font-semibold">{{ number_format($expense, 2) }}</p></div>
-        <div class="erp-card p-5"><p class="text-sm text-slate-500">Profit / loss</p><p class="text-2xl font-semibold">{{ number_format($profit, 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Profit</p><p class="text-2xl font-semibold">{{ number_format($profit, 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Loss</p><p class="text-2xl font-semibold">{{ number_format($loss, 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Fee collections</p><p class="text-2xl font-semibold">{{ number_format($fee_collections, 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Approved / paid salaries</p><p class="text-2xl font-semibold">{{ number_format($salary_expenses, 2) }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Assets</p><p class="text-2xl font-semibold">{{ number_format($assets, 2) }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Liabilities</p><p class="text-2xl font-semibold">{{ number_format($liabilities, 2) }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Equity</p><p class="text-2xl font-semibold">{{ number_format($equity, 2) }}</p></div>

@@ -73,6 +73,9 @@
                 @if (session('success'))
                     <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
                 @endif
+                @if (session('generated_password'))
+                    <div class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">New student password: {{ session('generated_password') }}</div>
+                @endif
                 @if (session('error'))
                     <div class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
                 @endif

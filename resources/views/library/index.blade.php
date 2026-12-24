@@ -26,6 +26,21 @@
             <h3 class="font-semibold">Category</h3>
             <input class="erp-input" name="name" placeholder="Category name" required>
             <button class="erp-btn" type="submit">Save category</button>
+            <div class="space-y-2">
+                @foreach ($categories as $category)
+                    <div class="flex flex-wrap gap-2">
+                        <form method="POST" action="{{ route('library.categories.update', $category) }}" class="flex flex-1 gap-2">
+                            @csrf @method('PUT')
+                            <input class="erp-input" name="name" value="{{ $category->name }}" required>
+                            <button class="erp-btn-secondary">Update</button>
+                        </form>
+                        <form method="POST" action="{{ route('library.categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
+                            @csrf @method('DELETE')
+                            <button class="erp-btn-secondary">Delete</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
         </form>
         <form method="POST" action="{{ route('library.authors.store') }}" class="erp-card grid gap-3 p-5">
             @csrf

@@ -95,10 +95,11 @@ class StudentAnalysisService
         return $analysis;
     }
 
-    public function supportList(): Collection
+    public function supportList(?Collection $studentIds = null): Collection
     {
         return Student::query()
             ->where('status', 'active')
+            ->when($studentIds, fn ($query) => $query->whereIn('id', $studentIds))
             ->with('schoolClass')
             ->get()
             ->map(function (Student $student) {

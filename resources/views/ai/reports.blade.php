@@ -8,6 +8,7 @@
             <option value="teacher">Teacher performance report</option>
             <option value="attendance">Attendance report</option>
             <option value="management">Management report</option>
+            <option value="fee">Fee report</option>
         </select>
         <select class="erp-input" name="student_id">
             <option value="">Student</option>

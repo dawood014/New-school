@@ -6,22 +6,25 @@
         @csrf
         <input type="hidden" name="attendance_date" value="{{ $date }}">
         <table class="erp-table">
-            <thead><tr><th>Teacher</th><th>Status</th><th>Remarks</th></tr></thead>
+            <thead><tr><th>Teacher</th><th>Employee ID</th><th>Status</th><th>Remarks</th></tr></thead>
             <tbody>
-            @foreach ($teachers as $teacher)
-                @php $row = $existing[$teacher->id] ?? null; @endphp
+            @forelse ($teachers as $teacher)
+                @php $row = $existing->get($teacher->id); @endphp
                 <tr>
                     <td>{{ $teacher->fullName() }}</td>
+                    <td>{{ $teacher->employee_id }}</td>
                     <td>
                         <select class="erp-input" name="records[{{ $teacher->id }}][status]">
                             @foreach (['present','absent','late','leave'] as $status)
-                                <option value="{{ $status }}" @selected(($row->status ?? 'present') === $status)>{{ ucfirst($status) }}</option>
+                                <option value="{{ $status }}" @selected(($row?->status ?? 'present') === $status)>{{ ucfirst($status) }}</option>
                             @endforeach
                         </select>
                     </td>
-                    <td><input class="erp-input" name="records[{{ $teacher->id }}][remarks]" value="{{ $row->remarks ?? '' }}"></td>
+                    <td><input class="erp-input" name="records[{{ $teacher->id }}][remarks]" value="{{ $row?->remarks ?? '' }}"></td>
                 </tr>
-            @endforeach
+            @empty
+                <tr><td colspan="4" class="py-8 text-center text-slate-500">No active teachers found.</td></tr>
+            @endforelse
             </tbody>
         </table>
         <div class="p-4"><button class="erp-btn">Save teacher attendance</button></div>

@@ -16,7 +16,24 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-2">
-        <form method="POST" action="{{ route('inventory.categories.store') }}" class="erp-card grid gap-3 p-5">@csrf<h3 class="font-semibold">Category</h3><input class="erp-input" name="name" required><button class="erp-btn">Save category</button></form>
+        <form method="POST" action="{{ route('inventory.categories.store') }}" class="erp-card grid gap-3 p-5">
+            @csrf<h3 class="font-semibold">Category</h3>
+            <input class="erp-input" name="name" required>
+            <button class="erp-btn">Save category</button>
+            @foreach ($categories as $category)
+                <div class="flex flex-wrap gap-2">
+                    <form method="POST" action="{{ route('inventory.categories.update', $category) }}" class="flex flex-1 gap-2">
+                        @csrf @method('PUT')
+                        <input class="erp-input" name="name" value="{{ $category->name }}" required>
+                        <button class="erp-btn-secondary">Update</button>
+                    </form>
+                    <form method="POST" action="{{ route('inventory.categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
+                        @csrf @method('DELETE')
+                        <button class="erp-btn-secondary">Delete</button>
+                    </form>
+                </div>
+            @endforeach
+        </form>
         <form method="POST" action="{{ route('inventory.locations.store') }}" class="erp-card grid gap-3 p-5">@csrf<h3 class="font-semibold">Location</h3><input class="erp-input" name="name" required><button class="erp-btn">Save location</button></form>
         <form method="POST" action="{{ route('inventory.suppliers.store') }}" class="erp-card grid gap-3 p-5 md:grid-cols-2">
             @csrf<h3 class="md:col-span-2 font-semibold">Supplier</h3>
@@ -33,7 +50,7 @@
             <select class="erp-input" name="inventory_category_id"><option value="">Category</option>@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select>
             <select class="erp-input" name="inventory_location_id"><option value="">Location</option>@foreach ($locations as $location)<option value="{{ $location->id }}">{{ $location->name }}</option>@endforeach</select>
             <input class="erp-input" name="unit" value="pcs" required>
-            <input class="erp-input" type="number" step="0.01" name="reorder_level" value="5" required>
+            <input class="erp-input" type="number" step="1" min="0" name="reorder_level" value="5" required>
             <input class="erp-input" type="number" step="0.01" name="unit_cost" value="0" required>
             <button class="erp-btn md:col-span-2">Save item</button>
         </form>
@@ -41,7 +58,7 @@
             @csrf<h3 class="md:col-span-2 font-semibold">Stock movement</h3>
             <select class="erp-input" name="inventory_item_id" required><option value="">Item</option>@foreach ($itemOptions as $item)<option value="{{ $item->id }}">{{ $item->sku }} · {{ $item->name }} ({{ $item->quantity }})</option>@endforeach</select>
             <select class="erp-input" name="type"><option value="in">Stock in</option><option value="out">Stock out</option><option value="adjustment">Adjustment (set quantity)</option><option value="transfer">Transfer</option><option value="damage">Damaged</option><option value="loss">Lost</option></select>
-            <input class="erp-input" type="number" step="0.01" name="quantity" required>
+            <input class="erp-input" type="number" step="1" min="1" name="quantity" required>
             <select class="erp-input" name="to_location_id"><option value="">Destination location</option>@foreach ($locations as $location)<option value="{{ $location->id }}">{{ $location->name }}</option>@endforeach</select>
             <input class="erp-input md:col-span-2" name="notes" placeholder="Notes">
             <button class="erp-btn md:col-span-2">Save movement</button>
@@ -50,7 +67,7 @@
             @csrf<h3 class="md:col-span-2 font-semibold">Purchase order</h3>
             <select class="erp-input" name="inventory_supplier_id" required><option value="">Supplier</option>@foreach ($suppliers as $supplier)<option value="{{ $supplier->id }}">{{ $supplier->name }}</option>@endforeach</select>
             <select class="erp-input" name="inventory_item_id" required><option value="">Item</option>@foreach ($itemOptions as $item)<option value="{{ $item->id }}">{{ $item->name }}</option>@endforeach</select>
-            <input class="erp-input" type="number" step="0.01" name="quantity" required>
+            <input class="erp-input" type="number" step="1" min="1" name="quantity" required>
             <input class="erp-input" type="number" step="0.01" name="unit_cost" required>
             <button class="erp-btn md:col-span-2">Create purchase order</button>
         </form>

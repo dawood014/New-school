@@ -34,7 +34,7 @@ class DisciplineController extends Controller
             'incidents' => $incidents,
             'categories' => DisciplineCategory::query()->orderBy('name')->get(),
             'students' => $this->access->studentsFor($request->user()),
-            'rewards' => DisciplineReward::query()->with('student')->whereIn('student_id', $studentIds)->latest()->limit(10)->get(),
+            'rewards' => DisciplineReward::query()->with('student')->whereIn('student_id', $studentIds)->latest('awarded_on')->paginate(15, ['*'], 'rewards_page')->withQueryString(),
         ]);
     }
 
@@ -47,6 +47,29 @@ class DisciplineController extends Controller
         ]));
 
         return back()->with('success', 'Category saved.');
+    }
+
+    public function updateCategory(Request $request, DisciplineCategory $category): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('discipline.manage'), 403);
+        $category->update($request->validate([
+            'name' => ['required', 'string', 'max:100', SchoolUnique::rule('discipline_categories', 'name', $category->id)],
+            'severity' => ['required', 'in:low,medium,high'],
+        ]));
+
+        return back()->with('success', 'Category updated.');
+    }
+
+    public function destroyCategory(DisciplineCategory $category): RedirectResponse
+    {
+        abort_unless(auth()->user()->hasPermission('discipline.manage'), 403);
+        if (DisciplineIncident::query()->where('discipline_category_id', $category->id)->exists()) {
+            return back()->with('error', 'This category is used by incidents and cannot be deleted.');
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Category deleted.');
     }
 
     public function storeIncident(Request $request): RedirectResponse
@@ -99,6 +122,7 @@ class DisciplineController extends Controller
             'rewards' => DisciplineReward::query()->count(),
             'notified' => DisciplineIncident::query()->where('parent_notified', true)->count(),
             'rows' => DisciplineIncident::query()->with(['student', 'category'])->latest('incident_date')->paginate(20),
+            'rewardRows' => DisciplineReward::query()->with('student')->latest('awarded_on')->paginate(20, ['*'], 'rewards_page'),
         ]);
     }
 }

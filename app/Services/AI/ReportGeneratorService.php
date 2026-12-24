@@ -26,6 +26,7 @@ class ReportGeneratorService
             'student' => $this->studentReport($filters),
             'teacher' => $this->teacherReport($filters),
             'attendance' => $this->attendanceReport($filters),
+            'fee' => $this->feeReport($filters),
             default => $this->managementReport($filters),
         };
 
@@ -115,6 +116,40 @@ class ReportGeneratorService
         ];
     }
 
+    private function feeReport(array $filters): array
+    {
+        $query = FeeInvoice::query()->with('student.schoolClass');
+        $this->applyDateRange($query, $filters, 'issue_date');
+        if (! empty($filters['student_id'])) {
+            $query->where('student_id', $filters['student_id']);
+        }
+        if (! empty($filters['class_id'])) {
+            $query->whereHas('student', fn ($student) => $student->where('school_class_id', $filters['class_id']));
+        }
+
+        $invoices = $query->latest()->get();
+
+        return [
+            'title' => 'Fee report',
+            'from' => $filters['from'] ?? null,
+            'to' => $filters['to'] ?? null,
+            'totals' => [
+                'invoiced' => (float) $invoices->sum('total_amount'),
+                'paid' => (float) $invoices->sum('paid_amount'),
+                'outstanding' => (float) $invoices->sum(fn (FeeInvoice $invoice) => $invoice->balance()),
+            ],
+            'invoices' => $invoices->map(fn (FeeInvoice $invoice) => [
+                'invoice_no' => $invoice->invoice_no,
+                'student' => $invoice->student?->fullName(),
+                'class' => $invoice->student?->schoolClass?->name,
+                'total' => (float) $invoice->total_amount,
+                'paid' => (float) $invoice->paid_amount,
+                'balance' => (float) $invoice->balance(),
+                'status' => $invoice->status,
+            ])->all(),
+        ];
+    }
+
     private function managementReport(array $filters): array
     {
         $payments = FeeInvoice::query();
@@ -167,6 +202,9 @@ class ReportGeneratorService
             'attendance' => 'Attendance totals: '.($payload['totals']['present'] ?? 0).' present, '
                 .($payload['totals']['absent'] ?? 0).' absent, '.($payload['totals']['late'] ?? 0).' late, '
                 .($payload['totals']['leave'] ?? 0).' leave.',
+            'fee' => 'Fee report totals: invoiced '.number_format((float) ($payload['totals']['invoiced'] ?? 0), 2)
+                .', collected '.number_format((float) ($payload['totals']['paid'] ?? 0), 2)
+                .', outstanding '.number_format((float) ($payload['totals']['outstanding'] ?? 0), 2).'.',
             default => 'The school currently has '.($payload['students'] ?? 0).' active students and '
                 .($payload['teachers'] ?? 0).' active teachers. Fees collected: '
                 .number_format((float) ($payload['fee_collected'] ?? 0), 2).'. Outstanding fees: '

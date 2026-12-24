@@ -9,7 +9,13 @@
         <form method="POST" action="{{ route('communication.threads.store') }}" class="erp-card grid gap-3 p-5">
             @csrf
             <h3 class="font-semibold">Start discussion</h3>
-            <select class="erp-input" name="student_id" required><option value="">Student</option>@foreach ($students as $student)<option value="{{ $student->id }}">{{ $student->fullName() }}</option>@endforeach</select>
+            <select class="erp-input" name="student_id" required>
+                <option value="">Student</option>
+                @foreach ($students as $student)
+                    <option value="{{ $student->id }}">{{ $student->fullName() }}{{ $student->parentGuardian?->user_id ? '' : ' · no parent login' }}</option>
+                @endforeach
+            </select>
+            <p class="text-xs text-slate-500">Students without a linked parent login can still have a discussion. The parent cannot reply until a parent account is linked.</p>
             <select class="erp-input" name="teacher_user_id"><option value="">Teacher</option>@foreach ($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->name }}</option>@endforeach</select>
             <input class="erp-input" name="subject" placeholder="Subject" required>
             <textarea class="erp-input" name="body" rows="3" required></textarea>

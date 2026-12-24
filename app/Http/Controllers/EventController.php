@@ -32,7 +32,18 @@ class EventController extends Controller
             ->orderBy('starts_at')
             ->get();
 
-        return view('events.index', compact('events', 'view', 'date', 'from', 'to'));
+        $previous = match ($view) {
+            'day' => $date->copy()->subDay(),
+            'week' => $date->copy()->subWeek(),
+            default => $date->copy()->subMonth(),
+        };
+        $next = match ($view) {
+            'day' => $date->copy()->addDay(),
+            'week' => $date->copy()->addWeek(),
+            default => $date->copy()->addMonth(),
+        };
+
+        return view('events.index', compact('events', 'view', 'date', 'from', 'to', 'previous', 'next'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -77,7 +88,10 @@ class EventController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Event saved.');
+        return redirect()->route('events.index', [
+            'view' => $request->input('view', 'month'),
+            'date' => $event->starts_at->toDateString(),
+        ])->with('success', 'Event saved.');
     }
 
     public function register(Request $request, SchoolEvent $event): RedirectResponse

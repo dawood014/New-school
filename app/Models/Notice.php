@@ -13,7 +13,7 @@ class Notice extends Model
     use BelongsToSchool;
 
     protected $fillable = [
-        'title', 'body', 'audience', 'published_at', 'expires_at', 'is_published', 'created_by',
+        'school_id', 'title', 'body', 'audience', 'published_at', 'expires_at', 'is_published', 'created_by',
     ];
 
     protected function casts(): array

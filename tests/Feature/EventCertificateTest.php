@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CertificateTemplate;
 use App\Models\IssuedCertificate;
 use App\Models\SchoolEvent;
 use App\Models\Student;
@@ -50,5 +51,29 @@ class EventCertificateTest extends TestCase
         $this->assertStringContainsString($student->fullName(), $certificate->body);
 
         $this->actingAs($admin)->get('/certificates/'.$certificate->id.'/pdf')->assertOk();
+    }
+
+    public function test_certificate_fills_label_only_templates_with_student_details(): void
+    {
+        $admin = User::query()->where('email', 'office@schoolerp.local')->firstOrFail();
+        $student = Student::query()->with(['schoolClass', 'section'])->firstOrFail();
+        $template = CertificateTemplate::query()->create([
+            'name' => 'Label only',
+            'type' => 'character',
+            'body' => 'Name: ID: Class: School Name :',
+        ]);
+
+        $this->actingAs($admin)->post('/certificates/issue', [
+            'type' => 'character',
+            'certificate_template_id' => $template->id,
+            'student_id' => $student->id,
+            'title' => 'Character Certificate',
+        ])->assertRedirect();
+
+        $certificate = IssuedCertificate::query()->latest('id')->firstOrFail();
+        $this->assertStringContainsString($student->fullName(), $certificate->body);
+        $this->assertStringContainsString((string) $student->admission_no, $certificate->body);
+        $this->assertStringContainsString((string) $student->schoolClass?->name, $certificate->body);
+        $this->assertStringNotContainsString('Name: ID:', $certificate->body);
     }
 }

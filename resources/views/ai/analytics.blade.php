@@ -1,17 +1,19 @@
 @extends('layouts.app')
 @section('title', 'Student Analytics')
 @section('content')
-    <form method="GET" class="erp-card mb-6 flex flex-wrap items-end gap-3 p-5">
-        <div class="min-w-64 flex-1">
-            <label class="mb-1 block text-sm text-slate-500">Student</label>
-            <select class="erp-input" name="student_id">
-                @foreach ($students as $item)
-                    <option value="{{ $item->id }}" @selected($student?->id === $item->id)>{{ $item->fullName() }}</option>
-                @endforeach
-            </select>
-        </div>
-        <button class="erp-btn">Analyze</button>
-    </form>
+    @unless (auth()->user()->hasRole('student') && $students->count() <= 1)
+        <form method="GET" class="erp-card mb-6 flex flex-wrap items-end gap-3 p-5">
+            <div class="min-w-64 flex-1">
+                <label class="mb-1 block text-sm text-slate-500">Student</label>
+                <select class="erp-input" name="student_id">
+                    @foreach ($students as $item)
+                        <option value="{{ $item->id }}" @selected($student?->id === $item->id)>{{ $item->fullName() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button class="erp-btn">Analyze</button>
+        </form>
+    @endunless
 
     @if ($analysis)
         <div class="grid gap-4 md:grid-cols-4">

@@ -45,6 +45,7 @@ return [
     'easypaisa' => [
         'store_id' => env('EASYPAISA_STORE_ID'),
         'hash_key' => env('EASYPAISA_HASH_KEY'),
+        'sandbox' => env('EASYPAISA_SANDBOX', true),
     ],
 
     'sms' => [

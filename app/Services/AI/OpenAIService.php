@@ -56,8 +56,15 @@ class OpenAIService
                 ->acceptJson()
                 ->post(rtrim(config('ai.openai.base_url'), '/').'/chat/completions', $payload);
 
+            if ($response->status() === 429) {
+                throw new RuntimeException('The assistant service is rate-limited. Wait a moment and retry.');
+            }
+
             if (! $response->successful()) {
-                throw new RuntimeException('The assistant request failed. Please try again.');
+                $providerMessage = $response->json('error.message');
+                throw new RuntimeException($providerMessage
+                    ? 'The assistant request failed: '.$providerMessage
+                    : 'The assistant request failed. Please try again.');
             }
 
             $content = (string) $response->json('choices.0.message.content', '');

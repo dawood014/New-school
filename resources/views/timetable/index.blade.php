@@ -9,17 +9,23 @@
     </form>
 
     @if (auth()->user()->hasPermission('timetable.manage'))
-        <form method="POST" action="{{ route('timetable.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-4">
+        @php $editing = $editSlot ?? null; @endphp
+        <form method="POST" action="{{ $editing ? route('timetable.update', $editing) : route('timetable.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-4">
             @csrf
-            <select class="erp-input" name="school_class_id">@foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach</select>
-            <select class="erp-input" name="section_id">@foreach ($sections as $section)<option value="{{ $section->id }}">{{ $section->name }}</option>@endforeach</select>
-            <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>
-            <select class="erp-input" name="teacher_id"><option value="">Teacher</option>@foreach ($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->fullName() }}</option>@endforeach</select>
-            <select class="erp-input" name="day_of_week">@foreach ($days as $num => $label)<option value="{{ $num }}">{{ $label }}</option>@endforeach</select>
-            <input class="erp-input" type="time" name="start_time" required>
-            <input class="erp-input" type="time" name="end_time" required>
-            <input class="erp-input" name="room" placeholder="Room">
-            <button class="erp-btn">Add slot</button>
+            @if ($editing) @method('PUT') @endif
+            <h3 class="md:col-span-4 font-semibold">{{ $editing ? 'Edit lesson' : 'Create lesson' }}</h3>
+            <select class="erp-input" name="school_class_id">@foreach ($classes as $class)<option value="{{ $class->id }}" @selected(old('school_class_id', $editing?->school_class_id) == $class->id)>{{ $class->name }}</option>@endforeach</select>
+            <select class="erp-input" name="section_id">@foreach ($sections as $section)<option value="{{ $section->id }}" @selected(old('section_id', $editing?->section_id) == $section->id)>{{ $section->name }}</option>@endforeach</select>
+            <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}" @selected(old('subject_id', $editing?->subject_id) == $subject->id)>{{ $subject->name }}</option>@endforeach</select>
+            <select class="erp-input" name="teacher_id"><option value="">Teacher</option>@foreach ($teachers as $teacher)<option value="{{ $teacher->id }}" @selected(old('teacher_id', $editing?->teacher_id) == $teacher->id)>{{ $teacher->fullName() }}</option>@endforeach</select>
+            <select class="erp-input" name="day_of_week">@foreach ($days as $num => $label)<option value="{{ $num }}" @selected(old('day_of_week', $editing?->day_of_week) == $num)>{{ $label }}</option>@endforeach</select>
+            <input class="erp-input" type="time" name="start_time" value="{{ old('start_time', $editing ? substr($editing->start_time, 0, 5) : '') }}" required>
+            <input class="erp-input" type="time" name="end_time" value="{{ old('end_time', $editing ? substr($editing->end_time, 0, 5) : '') }}" required>
+            <input class="erp-input" name="room" placeholder="Room" value="{{ old('room', $editing?->room) }}">
+            <button class="erp-btn">{{ $editing ? 'Update lesson' : 'Add lesson' }}</button>
+            @if ($editing)
+                <a class="erp-btn-secondary" href="{{ route('timetable.index') }}">Cancel edit</a>
+            @endif
         </form>
     @endif
 
@@ -30,10 +36,19 @@
                 <div class="mt-3 space-y-2 text-sm">
                     @forelse ($slots[$num] ?? [] as $slot)
                         <div class="rounded-xl bg-slate-50 px-3 py-2">
-                            <p class="font-medium">{{ $slot->subject?->name }} · {{ $slot->schoolClass?->name }} {{ $slot->section?->name }}</p>
+                            @php
+                                $className = $slot->schoolClass?->name ?: '';
+                                $sectionName = $slot->section?->name ?: '';
+                                $classLabel = $className;
+                                if ($sectionName !== '' && ($className === '' || (! str_ends_with($className, $sectionName) && ! str_contains($className, ' - '.$sectionName)))) {
+                                    $classLabel = trim($className.' '.$sectionName);
+                                }
+                            @endphp
+                            <p class="font-medium">{{ $slot->subject?->name }} · {{ $classLabel }}</p>
                             <p class="text-slate-500">{{ substr($slot->start_time, 0, 5) }} - {{ substr($slot->end_time, 0, 5) }} · {{ $slot->teacher?->fullName() ?? 'Unassigned' }} · {{ $slot->room ?: 'No room' }}</p>
                             <div class="mt-2 flex justify-end">
                                 <x-action-menu :actions="[
+                                    ['label' => 'Edit', 'url' => route('timetable.index', ['edit' => $slot->id, 'class_id' => $slot->school_class_id, 'section_id' => $slot->section_id]), 'icon' => '✎', 'permission' => 'timetable.manage'],
                                     ['label' => 'View Details', 'url' => route('timetable.index', ['class_id' => $slot->school_class_id, 'section_id' => $slot->section_id]), 'icon' => '👁'],
                                     ['label' => 'Delete', 'url' => route('timetable.destroy', $slot), 'method' => 'DELETE', 'icon' => '🗑', 'permission' => 'timetable.manage', 'danger' => true, 'confirm' => 'Remove this timetable slot?'],
                                 ]" />

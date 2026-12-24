@@ -7,6 +7,7 @@ use App\Models\AccountCategory;
 use App\Models\FinancialYear;
 use App\Models\Journal;
 use App\Services\AccountingService;
+use App\Services\FinancialSummaryService;
 use App\Support\SchoolUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,8 +16,10 @@ use InvalidArgumentException;
 
 class AccountingController extends Controller
 {
-    public function __construct(private AccountingService $accounting)
-    {
+    public function __construct(
+        private AccountingService $accounting,
+        private FinancialSummaryService $finance,
+    ) {
     }
 
     public function index(): View
@@ -94,22 +97,41 @@ class AccountingController extends Controller
 
     public function reports(): View
     {
-        $trial = $this->accounting->trialBalance();
-        $income = collect($trial)->filter(fn ($row) => $row['account']->type === 'income')->sum(fn ($row) => $row['credit'] - $row['debit']);
-        $expense = collect($trial)->filter(fn ($row) => $row['account']->type === 'expense')->sum(fn ($row) => $row['debit'] - $row['credit']);
-        $assets = collect($trial)->filter(fn ($row) => $row['account']->type === 'asset')->sum('balance');
-        $liabilities = collect($trial)->filter(fn ($row) => $row['account']->type === 'liability')->sum(fn ($row) => $row['credit'] - $row['debit']);
-        $equity = collect($trial)->filter(fn ($row) => $row['account']->type === 'equity')->sum(fn ($row) => $row['credit'] - $row['debit']);
+        $summary = $this->finance->summary();
 
-        return view('accounting.reports', [
-            'trial' => $trial,
-            'income' => $income,
-            'expense' => $expense,
-            'profit' => $income - $expense,
-            'assets' => $assets,
-            'liabilities' => $liabilities,
-            'equity' => $equity + ($income - $expense),
+        return view('accounting.reports', $summary + [
             'cashbook' => Journal::query()->with('lines.account')->where('status', 'posted')->whereHas('lines.account', fn ($q) => $q->where('is_cash', true)->orWhere('is_bank', true))->latest()->limit(20)->get(),
         ]);
+    }
+
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        AccountCategory::query()->create($request->validate([
+            'name' => ['required', 'string', 'max:100', SchoolUnique::rule('account_categories', 'name')],
+            'type' => ['required', 'in:asset,liability,equity,income,expense'],
+        ]));
+
+        return back()->with('success', 'Category saved.');
+    }
+
+    public function updateCategory(Request $request, AccountCategory $category): RedirectResponse
+    {
+        $category->update($request->validate([
+            'name' => ['required', 'string', 'max:100', SchoolUnique::rule('account_categories', 'name', $category->id)],
+            'type' => ['required', 'in:asset,liability,equity,income,expense'],
+        ]));
+
+        return back()->with('success', 'Category updated.');
+    }
+
+    public function destroyCategory(AccountCategory $category): RedirectResponse
+    {
+        if ($category->accounts()->exists()) {
+            return back()->with('error', 'This category still has accounts and cannot be deleted.');
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Category deleted.');
     }
 }

@@ -10,9 +10,11 @@
         <div id="ai-assistant-messages" class="ai-widget-messages">
             <p class="ai-widget-empty">Ask how to use students, attendance, exams, fees, or reports.</p>
         </div>
+        <p id="ai-assistant-status" class="px-4 text-xs text-slate-500" hidden>Waiting for a reply...</p>
         <form id="ai-assistant-form" class="ai-widget-form">
             <textarea name="question" rows="2" required placeholder="How can I register a new student?"></textarea>
             <button type="submit">Send</button>
+            <button type="button" id="ai-assistant-retry" hidden>Retry</button>
         </form>
     </section>
     <button type="button" id="ai-assistant-toggle" class="ai-widget-toggle" aria-expanded="false" aria-controls="ai-assistant-panel">
@@ -28,8 +30,11 @@
         const toggle = document.getElementById('ai-assistant-toggle');
         const messages = document.getElementById('ai-assistant-messages');
         const form = document.getElementById('ai-assistant-form');
+        const status = document.getElementById('ai-assistant-status');
+        const retry = document.getElementById('ai-assistant-retry');
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         let loaded = false;
+        let lastQuestion = '';
 
         function escapeHtml(value) {
             return String(value)
@@ -78,14 +83,12 @@
             setOpen(false);
         });
 
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
-            const question = form.question.value.trim();
-            if (!question) return;
-
-            const button = form.querySelector('button');
+        async function sendQuestion(question) {
+            const button = form.querySelector('button[type="submit"]');
             button.disabled = true;
-            form.question.value = '';
+            retry.hidden = true;
+            status.hidden = false;
+            lastQuestion = question;
 
             try {
                 const response = await fetch(root.dataset.storeUrl, {
@@ -108,9 +111,25 @@
                 render(data.messages || []);
             } catch (error) {
                 render([{ role: 'assistant', content: error.message || 'The assistant could not answer just now.' }]);
+                retry.hidden = false;
             } finally {
+                status.hidden = true;
                 button.disabled = false;
                 form.question.focus();
+            }
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const question = form.question.value.trim();
+            if (!question) return;
+            form.question.value = '';
+            await sendQuestion(question);
+        });
+
+        retry.addEventListener('click', function () {
+            if (lastQuestion) {
+                sendQuestion(lastQuestion);
             }
         });
     })();

@@ -34,7 +34,7 @@ class CommunicationController extends Controller
 
         return view('communication.index', [
             'threads' => $threads,
-            'students' => $this->access->studentsFor($user),
+            'students' => $this->access->studentsFor($user)->each(fn ($student) => $student->loadMissing('parentGuardian')),
             'teachers' => User::query()->whereHas('role', fn ($q) => $q->where('slug', 'teacher'))->orderBy('name')->get(),
             'meetings' => MeetingRequest::query()->with('student')->whereIn('student_id', $studentIds)->latest()->limit(15)->get(),
         ]);
@@ -56,7 +56,6 @@ class CommunicationController extends Controller
         if (! $parentUserId && $request->user()->hasRole('parent')) {
             $parentUserId = $request->user()->id;
         }
-        abort_unless($parentUserId, 422, 'This student does not have a parent login.');
 
         $thread = CommunicationThread::query()->create([
             'student_id' => $student->id,
@@ -71,7 +70,11 @@ class CommunicationController extends Controller
             'body' => $data['body'],
         ]);
 
-        return redirect()->route('communication.show', $thread)->with('success', 'Discussion started.');
+        $message = $parentUserId
+            ? 'Discussion started.'
+            : 'Discussion started. This student does not have a linked parent login, so the parent cannot reply until a parent account is linked.';
+
+        return redirect()->route('communication.show', $thread)->with('success', $message);
     }
 
     public function show(Request $request, CommunicationThread $thread): View

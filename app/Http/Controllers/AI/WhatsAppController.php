@@ -74,9 +74,31 @@ class WhatsAppController extends Controller
             'approved_at' => now(),
         ]);
 
-        SendWhatsAppMessageJob::dispatchSync($message->id);
+        SendWhatsAppMessageJob::dispatch($message->id);
+        $fresh = $message->fresh();
+        if (config('queue.default') !== 'sync') {
+            SendWhatsAppMessageJob::dispatchSync($message->id);
+            $fresh = $message->fresh();
+        }
 
-        return back()->with('success', 'Message approved and queued for sending.');
+        if ($fresh->status === 'sent') {
+            return back()->with('success', 'Message approved and sent through WhatsApp Cloud API.');
+        }
+
+        return back()->with('error', $fresh->error ?: 'Message was approved but WhatsApp sending failed. Check Cloud API credentials and retry.');
+    }
+
+    public function retry(WhatsappMessage $message): RedirectResponse
+    {
+        $message->update(['status' => 'approved', 'error' => null]);
+        SendWhatsAppMessageJob::dispatchSync($message->id);
+        $fresh = $message->fresh();
+
+        if ($fresh->status === 'sent') {
+            return back()->with('success', 'Message sent through WhatsApp Cloud API.');
+        }
+
+        return back()->with('error', $fresh->error ?: 'WhatsApp sending failed. Check Cloud API credentials and retry.');
     }
 
     public function queueAttendanceSummary(Request $request, WhatsAppService $whatsapp): RedirectResponse

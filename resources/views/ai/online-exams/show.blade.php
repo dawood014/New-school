@@ -10,7 +10,15 @@
     </div>
 
     <div class="grid gap-4 md:grid-cols-4">
-        <div class="erp-card p-5"><p class="text-sm text-slate-500">Class</p><p class="mt-2 font-semibold">{{ $exam->schoolClass?->name }} {{ $exam->section?->name }}</p></div>
+        @php
+            $className = $exam->schoolClass?->name ?: '';
+            $sectionName = $exam->section?->name ?: '';
+            $classLabel = $className;
+            if ($sectionName !== '' && ($className === '' || (! str_ends_with($className, $sectionName) && ! str_contains($className, ' - '.$sectionName)))) {
+                $classLabel = trim($className.' '.$sectionName);
+            }
+        @endphp
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Class</p><p class="mt-2 font-semibold">{{ $classLabel ?: '—' }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Duration</p><p class="mt-2 font-semibold">{{ $exam->duration_minutes }} minutes</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Total marks</p><p class="mt-2 font-semibold">{{ $exam->total_marks }}</p></div>
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Status</p><p class="mt-2 font-semibold">{{ ucfirst($exam->status) }}</p></div>
@@ -20,16 +28,19 @@
         <form method="POST" action="{{ route('online-exams.questions.store', $exam) }}" class="erp-card mt-6 grid gap-3 p-5 md:grid-cols-2">
             @csrf
             <h3 class="font-semibold md:col-span-2">Add question manually</h3>
-            <select class="erp-input" name="type"><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>
+            <select class="erp-input" name="type" data-question-type><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>
             <input class="erp-input" type="number" step="0.5" name="marks" value="1">
             <textarea class="erp-input md:col-span-2" name="question_text" required placeholder="Question"></textarea>
-            <input class="erp-input" name="correct_answer" placeholder="Correct answer">
-            <input class="erp-input" name="marking_criteria" placeholder="Marking criteria">
-            <input class="erp-input" name="options[A][text]" placeholder="Option A">
-            <input class="erp-input" name="options[B][text]" placeholder="Option B">
-            <input class="erp-input" name="options[C][text]" placeholder="Option C">
-            <input class="erp-input" name="options[D][text]" placeholder="Option D">
-            <select class="erp-input" name="correct_option"><option value="">Correct option</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+            <div data-type-fields="mcq" class="contents">
+                <input class="erp-input" name="options[A][text]" placeholder="Option A">
+                <input class="erp-input" name="options[B][text]" placeholder="Option B">
+                <input class="erp-input" name="options[C][text]" placeholder="Option C">
+                <input class="erp-input" name="options[D][text]" placeholder="Option D">
+                <select class="erp-input" name="correct_option"><option value="">Correct option</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+            </div>
+            <select class="erp-input" name="true_false_answer" data-type-fields="true_false"><option value="true">True</option><option value="false">False</option></select>
+            <input class="erp-input" name="correct_answer" data-type-fields="short long fill_blank" placeholder="Expected answer">
+            <input class="erp-input" name="marking_criteria" data-type-fields="short long fill_blank" placeholder="Marking criteria / rubric">
             <button class="erp-btn">Add question</button>
         </form>
 
@@ -37,13 +48,21 @@
             @csrf
             <h3 class="font-semibold md:col-span-4">Generate draft questions into the bank</h3>
             @unless ($configured)
-                <p class="md:col-span-4 text-sm text-sky-700">Draft questions can be generated now for teacher approval.</p>
+                <p class="md:col-span-4 text-sm text-amber-800">The assistant service is not configured. Add the API key to the environment file before generating questions. You can still add questions manually or import a CSV template.</p>
             @endunless
             <input class="erp-input" name="topic" value="{{ $exam->topics }}" placeholder="Topic" required>
             <select class="erp-input" name="type"><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>
             <select class="erp-input" name="difficulty"><option>easy</option><option selected>medium</option><option>hard</option></select>
             <input class="erp-input" type="number" name="count" value="5">
             <button class="erp-btn md:col-span-4">Generate drafts for teacher approval</button>
+        </form>
+
+        <form method="POST" action="{{ route('online-exams.import-csv', $exam) }}" enctype="multipart/form-data" class="erp-card mt-6 grid gap-3 p-5 md:grid-cols-2">
+            @csrf
+            <h3 class="md:col-span-2 font-semibold">Upload MCQ / question CSV template</h3>
+            <a class="erp-btn-secondary" href="{{ route('online-exams.csv-template') }}">Download CSV template</a>
+            <input class="erp-input" type="file" name="file" accept=".csv,text/csv" required>
+            <button class="erp-btn md:col-span-2">Import CSV questions</button>
         </form>
 
         <form method="POST" action="{{ route('online-exams.import', $exam) }}" class="erp-card mt-6 p-5">
@@ -100,3 +119,22 @@
         </table>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-question-type]').forEach(function (select) {
+        const form = select.closest('form');
+        const sync = function () {
+            form.querySelectorAll('[data-type-fields]').forEach(function (field) {
+                const types = field.getAttribute('data-type-fields').split(' ');
+                const show = types.includes(select.value);
+                field.hidden = !show;
+                field.querySelectorAll('input, select, textarea').forEach(function (input) { input.disabled = !show; });
+                if (field.matches('input, select, textarea')) field.disabled = !show;
+            });
+        };
+        select.addEventListener('change', sync);
+        sync();
+    });
+</script>
+@endpush

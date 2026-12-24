@@ -20,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OnlineExamController extends Controller
 {
@@ -97,11 +98,22 @@ class OnlineExamController extends Controller
             'question_text' => ['required', 'string'],
             'marks' => ['required', 'numeric', 'min:0.5'],
             'correct_answer' => ['nullable', 'string'],
+            'true_false_answer' => ['nullable', 'in:true,false'],
             'marking_criteria' => ['nullable', 'string'],
             'options' => ['nullable', 'array'],
             'options.*.text' => ['nullable', 'string'],
             'correct_option' => ['nullable', 'string'],
         ]);
+
+        if ($data['type'] === 'true_false') {
+            $data['correct_answer'] = $data['true_false_answer'] ?? $data['correct_answer'] ?? 'true';
+        }
+        if ($data['type'] === 'mcq' && blank($data['correct_option'] ?? null)) {
+            return back()->with('error', 'Select the correct MCQ option.');
+        }
+        if (in_array($data['type'], ['short', 'long', 'fill_blank'], true) && blank($data['correct_answer'] ?? null) && blank($data['marking_criteria'] ?? null)) {
+            return back()->with('error', 'Provide an expected answer or marking rubric for this question type.');
+        }
 
         $question = $onlineExam->questions()->create([
             'type' => $data['type'],
@@ -163,6 +175,80 @@ class OnlineExamController extends Controller
         $this->refreshTotalMarks($onlineExam);
 
         return back()->with('success', $questions->count().' approved question(s) imported.');
+    }
+
+    public function csvTemplate(): StreamedResponse
+    {
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['type', 'question_text', 'marks', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'correct_answer', 'marking_criteria']);
+            fputcsv($handle, ['mcq', 'What is 2 + 2?', '1', '3', '4', '5', '6', 'B', '4', '']);
+            fputcsv($handle, ['true_false', 'The earth is round.', '1', '', '', '', '', '', 'true', '']);
+            fputcsv($handle, ['short', 'Name two prime numbers.', '2', '', '', '', '', '', '2 and 3', '1 mark for each correct prime']);
+            fputcsv($handle, ['fill_blank', 'Water freezes at ____ degrees Celsius.', '1', '', '', '', '', '', '0', '']);
+            fclose($handle);
+        }, 'online-exam-mcq-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function importCsv(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($onlineExam->status === 'draft', 422, 'Published examinations cannot be edited.');
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+        ]);
+
+        $handle = fopen($request->file('file')->getRealPath(), 'r');
+        $header = fgetcsv($handle) ?: [];
+        $header = array_map(fn ($value) => strtolower(trim((string) $value)), $header);
+        $imported = 0;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $data = [];
+            foreach ($header as $index => $column) {
+                $data[$column] = $row[$index] ?? null;
+            }
+
+            $type = $data['type'] ?? 'mcq';
+            if (! in_array($type, ['mcq', 'true_false', 'short', 'long', 'fill_blank'], true) || blank($data['question_text'] ?? null)) {
+                continue;
+            }
+
+            $question = $onlineExam->questions()->create([
+                'type' => $type,
+                'question_text' => $data['question_text'],
+                'marks' => $data['marks'] ?? 1,
+                'correct_answer' => $data['correct_answer'] ?? ($data['correct_option'] ?? null),
+                'marking_criteria' => $data['marking_criteria'] ?? null,
+                'sort_order' => $onlineExam->questions()->count() + 1,
+            ]);
+
+            if ($type === 'mcq') {
+                foreach (['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'] as $label => $field) {
+                    if (filled($data[$field] ?? null)) {
+                        $question->options()->create([
+                            'label' => $label,
+                            'option_text' => $data[$field],
+                            'is_correct' => strtoupper((string) ($data['correct_option'] ?? '')) === $label,
+                        ]);
+                    }
+                }
+            }
+
+            if ($type === 'true_false') {
+                $correct = strtolower((string) ($data['correct_answer'] ?? 'true'));
+                $question->options()->create(['label' => 'True', 'option_text' => 'True', 'is_correct' => $correct === 'true']);
+                $question->options()->create(['label' => 'False', 'option_text' => 'False', 'is_correct' => $correct === 'false']);
+            }
+
+            $imported++;
+        }
+
+        fclose($handle);
+        $this->refreshTotalMarks($onlineExam);
+
+        return back()->with('success', $imported.' question(s) imported from the CSV template.');
     }
 
     public function generateQuestions(Request $request, OnlineExam $onlineExam, TeacherAssistantService $assistant): RedirectResponse

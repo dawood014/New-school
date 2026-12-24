@@ -63,6 +63,26 @@ class LibraryController extends Controller
         return back()->with('success', 'Category saved.');
     }
 
+    public function updateCategory(Request $request, LibraryCategory $category): RedirectResponse
+    {
+        $category->update($request->validate([
+            'name' => ['required', 'string', 'max:100', SchoolUnique::rule('library_categories', 'name', $category->id)],
+        ]));
+
+        return back()->with('success', 'Category updated.');
+    }
+
+    public function destroyCategory(LibraryCategory $category): RedirectResponse
+    {
+        if ($category->books()->exists()) {
+            return back()->with('error', 'This category still has books and cannot be deleted.');
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Category deleted.');
+    }
+
     public function storeAuthor(Request $request): RedirectResponse
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:120', SchoolUnique::rule('library_authors', 'name')]]);

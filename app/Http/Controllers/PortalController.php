@@ -7,6 +7,7 @@ use App\Models\ExamResult;
 use App\Models\FeeInvoice;
 use App\Models\Homework;
 use App\Models\OnlineExamResult;
+use App\Models\StaffAttendance;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -23,6 +24,18 @@ class PortalController extends Controller
     public function attendance(): View
     {
         $this->authorizePortal(['student', 'parent', 'teacher']);
+
+        if (auth()->user()->hasRole('teacher')) {
+            $teacher = auth()->user()->teacher;
+            abort_unless($teacher, 403);
+            $records = StaffAttendance::query()
+                ->where('teacher_id', $teacher->id)
+                ->latest('attendance_date')
+                ->paginate(30);
+
+            return view('portal.teacher-attendance', compact('records'));
+        }
+
         $students = $this->relatedStudents();
         $records = Attendance::query()
             ->with('student')

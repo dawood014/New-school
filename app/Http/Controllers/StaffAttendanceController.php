@@ -12,18 +12,28 @@ class StaffAttendanceController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_if($request->user()->hasRole('teacher'), 403, 'Teachers can only view their own attendance from My Attendance.');
+
         $date = $request->input('date', now()->toDateString());
-        $teachers = Teacher::query()->where('status', 'active')->orderBy('first_name')->get();
+        $teachers = Teacher::query()
+            ->where('status', 'active')
+            ->orderBy('first_name')
+            ->orderBy('employee_id')
+            ->get()
+            ->unique('id')
+            ->values();
         $existing = StaffAttendance::query()
             ->whereDate('attendance_date', $date)
             ->get()
-            ->keyBy('teacher_id');
+            ->keyBy(fn (StaffAttendance $row) => (int) $row->teacher_id);
 
         return view('attendance.staff', compact('teachers', 'existing', 'date'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_if($request->user()->hasRole('teacher'), 403, 'Teachers cannot save attendance for all teachers.');
+
         $data = $request->validate([
             'attendance_date' => ['required', 'date'],
             'records' => ['required', 'array'],
@@ -45,6 +55,6 @@ class StaffAttendanceController extends Controller
             );
         }
 
-        return back()->with('success', 'Teacher attendance saved.');
+        return redirect()->route('staff-attendance.index', ['date' => $data['attendance_date']])->with('success', 'Teacher attendance saved.');
     }
 }

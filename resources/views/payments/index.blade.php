@@ -1,9 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Online payments')
 @section('content')
-    @unless ($jazzcashConfigured)
+    @unless ($jazzcashConfigured && $easypaisaConfigured)
         <div class="erp-card mb-4 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            JazzCash is awaiting configuration. Set <code>JAZZCASH_MERCHANT_ID</code>, <code>JAZZCASH_PASSWORD</code>, and <code>JAZZCASH_INTEGRITY_SALT</code> in the environment. EasyPaisa credentials can be added later as <code>EASYPAISA_STORE_ID</code> and <code>EASYPAISA_HASH_KEY</code>. Payments are never marked successful until a verified gateway response is received.
+            @unless ($jazzcashConfigured)
+                JazzCash is awaiting configuration. Set <code>JAZZCASH_MERCHANT_ID</code>, <code>JAZZCASH_PASSWORD</code>, and <code>JAZZCASH_INTEGRITY_SALT</code> in the environment.
+            @endunless
+            @unless ($easypaisaConfigured)
+                EasyPaisa is awaiting configuration. Set <code>EASYPAISA_STORE_ID</code> and <code>EASYPAISA_HASH_KEY</code>.
+            @endunless
+            Payments are never marked successful until a verified gateway response is received.
         </div>
     @endunless
 

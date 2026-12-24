@@ -3,6 +3,30 @@
 @section('content')
     <div class="mb-4 flex justify-end"><a class="erp-btn-secondary" href="{{ route('accounting.reports') }}">Financial reports</a></div>
     <div class="grid gap-6 xl:grid-cols-2">
+        <form method="POST" action="{{ route('accounting.categories.store') }}" class="erp-card grid gap-3 p-5">
+            @csrf<h3 class="font-semibold">Account category</h3>
+            <input class="erp-input" name="name" placeholder="Category name" required>
+            <select class="erp-input" name="type"><option value="asset">Asset</option><option value="liability">Liability</option><option value="equity">Equity</option><option value="income">Income</option><option value="expense">Expense</option></select>
+            <button class="erp-btn">Save category</button>
+            @foreach ($categories as $category)
+                <div class="flex flex-wrap gap-2">
+                    <form method="POST" action="{{ route('accounting.categories.update', $category) }}" class="flex flex-1 flex-wrap gap-2">
+                        @csrf @method('PUT')
+                        <input class="erp-input" name="name" value="{{ $category->name }}" required>
+                        <select class="erp-input w-32" name="type">
+                            @foreach (['asset','liability','equity','income','expense'] as $type)
+                                <option value="{{ $type }}" @selected($category->type === $type)>{{ ucfirst($type) }}</option>
+                            @endforeach
+                        </select>
+                        <button class="erp-btn-secondary">Update</button>
+                    </form>
+                    <form method="POST" action="{{ route('accounting.categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
+                        @csrf @method('DELETE')
+                        <button class="erp-btn-secondary">Delete</button>
+                    </form>
+                </div>
+            @endforeach
+        </form>
         <form method="POST" action="{{ route('accounting.accounts.store') }}" class="erp-card grid gap-3 p-5 md:grid-cols-2">
             @csrf<h3 class="md:col-span-2 font-semibold">Chart of accounts</h3>
             <input class="erp-input" name="code" placeholder="Code" required>

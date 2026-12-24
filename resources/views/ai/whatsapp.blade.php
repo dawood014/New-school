@@ -2,7 +2,13 @@
 @section('title', 'WhatsApp Assistant')
 @section('content')
     <div class="mb-4 rounded-xl px-4 py-3 text-sm {{ $configured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
-        {{ $configured ? 'WhatsApp Cloud API credentials are stored.' : 'WhatsApp is not configured. Add the phone number ID and access token below, or set WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN in the environment file. Tokens are never shown after saving.' }}
+        @if (! $configured)
+            WhatsApp is not configured. Add the phone number ID and access token below, or set WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN in the environment file. Tokens are never shown after saving.
+        @elseif (! $settings->is_enabled)
+            WhatsApp Cloud API credentials are stored, but sending is disabled. Enable sending to deliver approved messages.
+        @else
+            WhatsApp Cloud API is configured and sending is enabled.
+        @endif
     </div>
 
     <form method="POST" action="{{ route('ai.whatsapp.settings') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-2">
@@ -55,6 +61,8 @@
                     <td>
                         @if ($message->status === 'pending_approval')
                             <form method="POST" action="{{ route('ai.whatsapp.approve', $message) }}">@csrf<button class="text-blue-600">Approve & send</button></form>
+                        @elseif (in_array($message->status, ['failed', 'approved'], true))
+                            <form method="POST" action="{{ route('ai.whatsapp.retry', $message) }}">@csrf<button class="text-blue-600">Retry send</button></form>
                         @endif
                     </td>
                 </tr>

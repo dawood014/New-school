@@ -29,7 +29,7 @@ class AiReportController extends Controller
     public function store(Request $request, ReportGeneratorService $reports): RedirectResponse
     {
         $data = $request->validate([
-            'type' => ['required', 'in:student,teacher,attendance,management'],
+            'type' => ['required', 'in:student,teacher,attendance,management,fee'],
             'student_id' => ['nullable', 'exists:students,id'],
             'teacher_id' => ['nullable', 'exists:teachers,id'],
             'class_id' => ['nullable', 'exists:school_classes,id'],

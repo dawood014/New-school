@@ -19,4 +19,17 @@
         </table>
     </div>
     <div class="mt-4">{{ $rows->links() }}</div>
+    <div class="erp-card mt-6 overflow-hidden">
+        <div class="border-b px-4 py-3 font-semibold">Reward records</div>
+        <table class="erp-table">
+            <thead><tr><th>Date</th><th>Student</th><th>Title</th></tr></thead>
+            <tbody>
+            @forelse (($rewardRows ?? []) as $reward)
+                <tr><td>{{ $reward->awarded_on->format('d M Y') }}</td><td>{{ $reward->student?->fullName() }}</td><td>{{ $reward->title }}</td></tr>
+            @empty
+                <tr><td colspan="3" class="py-8 text-center text-slate-500">No rewards recorded.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
 @endsection

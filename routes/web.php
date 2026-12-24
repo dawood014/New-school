@@ -69,6 +69,8 @@ Route::get('/admissions/apply', [AdmissionController::class, 'applyForm'])->name
 Route::post('/admissions/apply', [AdmissionController::class, 'apply'])->name('admissions.apply.store');
 Route::get('/admissions/track', [AdmissionController::class, 'track'])->name('admissions.track');
 Route::post('/payments/jazzcash/return', [PaymentController::class, 'jazzcashReturn'])->name('payments.jazzcash.return');
+Route::post('/payments/easypaisa/return', [PaymentController::class, 'easypaisaReturn'])->name('payments.easypaisa.return');
+Route::get('/payments/easypaisa/return', [PaymentController::class, 'easypaisaReturn'])->name('payments.easypaisa.return.get');
 Route::post('/biometric/ingest', [BiometricIngestController::class, 'store'])->name('biometric.ingest');
 
 Route::middleware(['auth', 'subscription'])->group(function () {
@@ -121,6 +123,8 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
         Route::get('/library/report', [LibraryController::class, 'report'])->name('library.report');
         Route::post('/library/categories', [LibraryController::class, 'storeCategory'])->name('library.categories.store');
+        Route::put('/library/categories/{category}', [LibraryController::class, 'updateCategory'])->whereNumber('category')->name('library.categories.update');
+        Route::delete('/library/categories/{category}', [LibraryController::class, 'destroyCategory'])->whereNumber('category')->name('library.categories.destroy');
         Route::post('/library/authors', [LibraryController::class, 'storeAuthor'])->name('library.authors.store');
         Route::post('/library/publishers', [LibraryController::class, 'storePublisher'])->name('library.publishers.store');
         Route::post('/library/books', [LibraryController::class, 'storeBook'])->name('library.books.store');
@@ -134,6 +138,8 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::get('/inventory/report', [InventoryController::class, 'report'])->name('inventory.report');
         Route::post('/inventory/categories', [InventoryController::class, 'storeCategory'])->name('inventory.categories.store');
+        Route::put('/inventory/categories/{category}', [InventoryController::class, 'updateCategory'])->whereNumber('category')->name('inventory.categories.update');
+        Route::delete('/inventory/categories/{category}', [InventoryController::class, 'destroyCategory'])->whereNumber('category')->name('inventory.categories.destroy');
         Route::post('/inventory/locations', [InventoryController::class, 'storeLocation'])->name('inventory.locations.store');
         Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
         Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
@@ -183,6 +189,7 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::post('/students/{student}/documents', [StudentController::class, 'storeDocument'])->name('students.documents.store');
     });
     Route::middleware('permission:students.view')->group(function () {
+        Route::post('/students/{student}/reset-password', [StudentController::class, 'resetPassword'])->name('students.reset-password');
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
         Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
         Route::get('/students/{student}/print', [StudentController::class, 'print'])->name('students.print');
@@ -287,6 +294,8 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/discipline', [DisciplineController::class, 'index'])->name('discipline.index');
         Route::get('/discipline/report', [DisciplineController::class, 'report'])->name('discipline.report');
         Route::post('/discipline/categories', [DisciplineController::class, 'storeCategory'])->name('discipline.categories.store');
+        Route::put('/discipline/categories/{category}', [DisciplineController::class, 'updateCategory'])->whereNumber('category')->name('discipline.categories.update');
+        Route::delete('/discipline/categories/{category}', [DisciplineController::class, 'destroyCategory'])->whereNumber('category')->name('discipline.categories.destroy');
         Route::post('/discipline/incidents', [DisciplineController::class, 'storeIncident'])->name('discipline.incidents.store');
         Route::post('/discipline/rewards', [DisciplineController::class, 'storeReward'])->name('discipline.rewards.store');
     });
@@ -308,10 +317,13 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/certificates/documents/{document}', [CertificateController::class, 'downloadDocument'])->whereNumber('document')->name('certificates.documents.download');
     });
 
+    Route::get('/accounting/reports', [AccountingController::class, 'reports'])->middleware('permission:reports.view')->name('accounting.reports');
     Route::middleware('permission:accounting.manage')->group(function () {
         Route::get('/accounting', [AccountingController::class, 'index'])->name('accounting.index');
-        Route::get('/accounting/reports', [AccountingController::class, 'reports'])->name('accounting.reports');
         Route::post('/accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');
+        Route::post('/accounting/categories', [AccountingController::class, 'storeCategory'])->name('accounting.categories.store');
+        Route::put('/accounting/categories/{category}', [AccountingController::class, 'updateCategory'])->whereNumber('category')->name('accounting.categories.update');
+        Route::delete('/accounting/categories/{category}', [AccountingController::class, 'destroyCategory'])->whereNumber('category')->name('accounting.categories.destroy');
         Route::post('/accounting/years', [AccountingController::class, 'storeYear'])->name('accounting.years.store');
         Route::post('/accounting/journals', [AccountingController::class, 'storeJournal'])->name('accounting.journals.store');
         Route::post('/accounting/journals/{journal}/reverse', [AccountingController::class, 'reverse'])->whereNumber('journal')->name('accounting.journals.reverse');
@@ -331,6 +343,7 @@ Route::middleware(['auth', 'subscription'])->group(function () {
 
     Route::get('/timetable', [TimetableController::class, 'index'])->middleware('permission:timetable.view')->name('timetable.index');
     Route::post('/timetable', [TimetableController::class, 'store'])->middleware('permission:timetable.manage')->name('timetable.store');
+    Route::put('/timetable/{slot}', [TimetableController::class, 'update'])->middleware('permission:timetable.manage')->name('timetable.update');
     Route::delete('/timetable/{slot}', [TimetableController::class, 'destroy'])->middleware('permission:timetable.manage')->name('timetable.destroy');
 
     Route::get('/homework', [HomeworkController::class, 'index'])->middleware('permission:homework.view')->name('homework.index');
@@ -342,8 +355,10 @@ Route::middleware(['auth', 'subscription'])->group(function () {
 
     Route::get('/notices', [NoticeController::class, 'index'])->middleware('permission:notices.view')->name('notices.index');
     Route::post('/notices', [NoticeController::class, 'store'])->middleware('permission:notices.manage')->name('notices.store');
+    Route::put('/notices/{notice}', [NoticeController::class, 'update'])->middleware('permission:notices.manage')->name('notices.update');
     Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->middleware('permission:notices.manage')->name('notices.destroy');
     Route::post('/notices/{notice}/toggle', [NoticeController::class, 'toggle'])->middleware('permission:notices.manage')->name('notices.toggle');
+    Route::post('/notices/{notice}/notify', [NoticeController::class, 'notify'])->middleware('permission:notices.manage')->name('notices.notify');
 
     Route::middleware('permission:reports.view')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -410,6 +425,7 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/ai/whatsapp', [WhatsAppController::class, 'index'])->name('ai.whatsapp');
         Route::post('/ai/whatsapp/settings', [WhatsAppController::class, 'updateSettings'])->name('ai.whatsapp.settings');
         Route::post('/ai/whatsapp/messages/{message}/approve', [WhatsAppController::class, 'approve'])->name('ai.whatsapp.approve');
+        Route::post('/ai/whatsapp/messages/{message}/retry', [WhatsAppController::class, 'retry'])->name('ai.whatsapp.retry');
         Route::post('/ai/whatsapp/ask', [WhatsAppController::class, 'ask'])->middleware('throttle:ai')->name('ai.whatsapp.ask');
         Route::post('/ai/whatsapp/attendance-summary', [WhatsAppController::class, 'queueAttendanceSummary'])->name('ai.whatsapp.attendance');
         Route::post('/ai/whatsapp/result-summaries', [WhatsAppController::class, 'queueResultSummaries'])->name('ai.whatsapp.results');
@@ -429,9 +445,11 @@ Route::middleware(['auth', 'subscription'])->group(function () {
     Route::middleware('permission:online_exams.manage')->group(function () {
         Route::get('/online-exams', [OnlineExamController::class, 'index'])->name('online-exams.index');
         Route::post('/online-exams', [OnlineExamController::class, 'store'])->name('online-exams.store');
-        Route::get('/online-exams/{onlineExam}', [OnlineExamController::class, 'show'])->name('online-exams.show');
-        Route::post('/online-exams/{onlineExam}/questions', [OnlineExamController::class, 'storeQuestion'])->name('online-exams.questions.store');
-        Route::post('/online-exams/{onlineExam}/import', [OnlineExamController::class, 'importBank'])->name('online-exams.import');
+        Route::get('/online-exams/csv-template', [OnlineExamController::class, 'csvTemplate'])->name('online-exams.csv-template');
+        Route::get('/online-exams/{onlineExam}', [OnlineExamController::class, 'show'])->whereNumber('onlineExam')->name('online-exams.show');
+        Route::post('/online-exams/{onlineExam}/questions', [OnlineExamController::class, 'storeQuestion'])->whereNumber('onlineExam')->name('online-exams.questions.store');
+        Route::post('/online-exams/{onlineExam}/import', [OnlineExamController::class, 'importBank'])->whereNumber('onlineExam')->name('online-exams.import');
+        Route::post('/online-exams/{onlineExam}/import-csv', [OnlineExamController::class, 'importCsv'])->whereNumber('onlineExam')->name('online-exams.import-csv');
         Route::post('/online-exams/{onlineExam}/generate', [OnlineExamController::class, 'generateQuestions'])->middleware('throttle:ai')->name('online-exams.generate');
         Route::post('/online-exams/{onlineExam}/publish', [OnlineExamController::class, 'publish'])->name('online-exams.publish');
         Route::get('/online-exams/{onlineExam}/attempts/{attempt}', [OnlineExamController::class, 'review'])->name('online-exams.review');

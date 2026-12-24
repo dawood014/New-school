@@ -53,7 +53,7 @@ class SidebarMenu
 
         $items[] = self::group('attendance', 'Attendance Management', 'check', [
             self::link('attendance.index', 'Student Attendance', 'attendance.*', 'check', 'attendance.manage'),
-            self::link('staff-attendance.index', 'Teacher Attendance', 'staff-attendance.*', 'check', 'attendance.manage'),
+            self::link('staff-attendance.index', 'Teacher Attendance', 'staff-attendance.*', 'check', 'attendance.manage', ['super_admin', 'school_admin', 'principal']),
         ]);
 
         $items[] = self::group('transport', 'Transport Management', 'building', [
@@ -80,7 +80,7 @@ class SidebarMenu
             self::link('fees.index', 'Fees', 'fees.*', 'wallet', 'fees.manage'),
             self::link('payments.index', 'Online Payments', 'payments.*', 'wallet', 'payments.manage'),
             self::link('accounting.index', 'Accounting', 'accounting.index', 'wallet', 'accounting.manage'),
-            self::link('accounting.reports', 'Financial Reports', 'accounting.reports', 'chart', 'accounting.manage'),
+            self::link('accounting.reports', 'Financial Reports', 'accounting.reports', 'chart', 'reports.view'),
             self::link('ai.fees', 'Fee Intelligence', 'ai.fees*', 'chart', 'ai.fees'),
         ]);
 

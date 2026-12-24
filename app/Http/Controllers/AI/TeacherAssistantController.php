@@ -92,6 +92,7 @@ class TeacherAssistantController extends Controller
             'marks' => ['required', 'numeric', 'min:0.5'],
             'question_text' => ['required', 'string'],
             'correct_answer' => ['nullable', 'string'],
+            'true_false_answer' => ['nullable', 'in:true,false'],
             'explanation' => ['nullable', 'string'],
             'marking_criteria' => ['nullable', 'string'],
             'option_a' => ['nullable', 'string'],
@@ -100,6 +101,19 @@ class TeacherAssistantController extends Controller
             'option_d' => ['nullable', 'string'],
             'correct_option' => ['nullable', 'in:A,B,C,D'],
         ]);
+
+        if ($data['type'] === 'mcq' && (blank($data['option_a'] ?? null) || blank($data['correct_option'] ?? null))) {
+            return back()->with('error', 'MCQ questions need options and a correct answer.')->withInput();
+        }
+        if ($data['type'] === 'true_false') {
+            $data['correct_answer'] = $data['true_false_answer'] ?? $data['correct_answer'] ?? null;
+            if (! in_array(strtolower((string) $data['correct_answer']), ['true', 'false'], true)) {
+                return back()->with('error', 'True/False questions need a boolean correct answer.')->withInput();
+            }
+        }
+        if (in_array($data['type'], ['short', 'long', 'fill_blank'], true) && blank($data['correct_answer'] ?? null) && blank($data['marking_criteria'] ?? null)) {
+            return back()->with('error', 'Provide an expected answer or marking rubric for this question type.')->withInput();
+        }
 
         $question = QuestionBank::query()->create([
             'created_by' => $request->user()->id,

@@ -44,7 +44,7 @@ class AiIntegrationTest extends TestCase
         $accountant = User::query()->where('email', 'accountant@schoolerp.local')->first();
 
         $this->actingAs($student)->get('/ai/settings')->assertForbidden();
-        $this->actingAs($student)->get('/ai/assistant')->assertForbidden();
+        $this->actingAs($student)->get('/ai/assistant')->assertOk();
         $this->actingAs($student)->get('/my-exams')->assertOk();
 
         $this->actingAs($teacher)->get('/ai/teacher')->assertOk();
@@ -158,7 +158,7 @@ class AiIntegrationTest extends TestCase
             ->assertDontSee('"fee_collected"');
     }
 
-    public function test_teacher_can_generate_drafts_without_openai(): void
+    public function test_teacher_generation_requires_configured_assistant(): void
     {
         $teacher = User::query()->where('email', 'teacher@schoolerp.local')->first();
         $class = SchoolClass::query()->first();
@@ -166,14 +166,14 @@ class AiIntegrationTest extends TestCase
 
         $this->actingAs($teacher)->get('/ai/teacher')
             ->assertOk()
-            ->assertDontSee('Lesson plans and AI question generation need OPENAI_API_KEY');
+            ->assertSee('The assistant service is not configured');
 
         $this->actingAs($teacher)->post('/ai/teacher/lesson-plans', [
             'school_class_id' => $class->id,
             'subject_id' => $subject->id,
             'topic' => 'Fractions',
             'duration_minutes' => 40,
-        ])->assertRedirect()->assertSessionHas('success');
+        ])->assertRedirect()->assertSessionHas('error');
 
         $this->actingAs($teacher)->post('/ai/teacher/questions', [
             'school_class_id' => $class->id,
@@ -183,9 +183,9 @@ class AiIntegrationTest extends TestCase
             'difficulty' => 'medium',
             'count' => 2,
             'purpose' => 'quiz',
-        ])->assertRedirect()->assertSessionHas('success');
+        ])->assertRedirect()->assertSessionHas('error');
 
-        $this->assertDatabaseHas('lesson_plans', ['topic' => 'Fractions', 'status' => 'draft']);
-        $this->assertDatabaseHas('question_banks', ['topic' => 'Fractions', 'status' => 'draft']);
+        $this->assertDatabaseMissing('lesson_plans', ['topic' => 'Fractions']);
+        $this->assertDatabaseMissing('question_banks', ['topic' => 'Fractions', 'source' => 'generated']);
     }
 }

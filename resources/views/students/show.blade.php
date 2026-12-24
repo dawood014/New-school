@@ -9,9 +9,17 @@
                     <h3 class="text-2xl font-semibold">{{ $student->fullName() }}</h3>
                     <p class="mt-1 text-sm text-slate-600">{{ $student->schoolClass?->name }} / {{ $student->section?->name }} · {{ ucfirst($student->status) }}</p>
                 </div>
-                @if (auth()->user()->hasPermission('students.manage'))
-                    <a class="erp-btn-secondary" href="{{ route('students.edit', $student) }}">Edit</a>
-                @endif
+                <div class="flex flex-wrap gap-2">
+                    @if (auth()->user()->hasPermission('students.manage'))
+                        <a class="erp-btn-secondary" href="{{ route('students.edit', $student) }}">Edit</a>
+                    @endif
+                    @if (auth()->user()->hasPermission('students.manage') || auth()->user()->hasRole(['super_admin', 'school_admin', 'principal']))
+                        <form method="POST" action="{{ route('students.reset-password', $student) }}" onsubmit="return confirm('Generate a new password for this student login?')">
+                            @csrf
+                            <button class="erp-btn-secondary" type="submit">Reset password</button>
+                        </form>
+                    @endif
+                </div>
             </div>
             <dl class="mt-6 grid gap-4 md:grid-cols-2 text-sm">
                 <div><dt class="text-slate-500">Parent</dt><dd>{{ $student->parentGuardian?->fullName() ?? '—' }}</dd></div>

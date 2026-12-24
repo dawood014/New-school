@@ -38,7 +38,7 @@ class AccountingTest extends TestCase
         $this->assertEquals(1500, (float) $journal->lines()->sum('debit'));
         $this->assertEquals(1500, (float) $journal->lines()->sum('credit'));
 
-        $this->actingAs($accountant)->get('/accounting/reports')->assertOk()->assertSee('Trial balance');
+        $this->actingAs($accountant)->get('/accounting/reports')->assertOk()->assertSee('Trial balance')->assertSee('Profit')->assertSee('Loss');
 
         $this->actingAs($accountant)->post('/accounting/journals/'.$journal->id.'/reverse')->assertRedirect();
         $this->assertSame('reversed', $journal->fresh()->status);

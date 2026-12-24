@@ -74,6 +74,31 @@
         <h3 class="font-semibold">Assigned classes</h3>
         <p class="mt-2 text-sm text-slate-600">{{ empty($payload['classes']) ? 'No class sections assigned.' : implode(', ', $payload['classes']) }}</p>
     </div>
+@elseif ($type === 'fee')
+    <div class="mt-6 grid gap-4 md:grid-cols-3">
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Invoiced</p><p class="mt-2 font-semibold">{{ number_format((float) ($payload['totals']['invoiced'] ?? 0), 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Collected</p><p class="mt-2 font-semibold">{{ number_format((float) ($payload['totals']['paid'] ?? 0), 2) }}</p></div>
+        <div class="erp-card p-5"><p class="text-sm text-slate-500">Outstanding</p><p class="mt-2 font-semibold">{{ number_format((float) ($payload['totals']['outstanding'] ?? 0), 2) }}</p></div>
+    </div>
+    <div class="erp-card mt-6 overflow-hidden">
+        <table class="erp-table">
+            <thead><tr><th>Invoice</th><th>Student</th><th>Class</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+            <tbody>
+            @forelse (($payload['invoices'] ?? []) as $invoice)
+                <tr>
+                    <td>{{ $invoice['invoice_no'] ?? '—' }}</td>
+                    <td>{{ $invoice['student'] ?? '—' }}</td>
+                    <td>{{ $invoice['class'] ?? '—' }}</td>
+                    <td>{{ number_format((float) ($invoice['paid'] ?? 0), 2) }}</td>
+                    <td>{{ number_format((float) ($invoice['balance'] ?? 0), 2) }}</td>
+                    <td>{{ ucfirst($invoice['status'] ?? '') }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="py-6 text-center text-slate-500">No fee records matched these filters.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
 @elseif ($type === 'attendance')
     <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Present</p><p class="mt-2 font-semibold">{{ $payload['totals']['present'] ?? 0 }}</p></div>

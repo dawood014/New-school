@@ -70,14 +70,12 @@ class CertificateController extends Controller
         $teacher = ! empty($data['teacher_id']) ? Teacher::query()->find($data['teacher_id']) : null;
         $school = SchoolSetting::current();
 
-        $body = $template?->body ?: 'This is to certify that {{name}} of {{school}} is recorded as {{admission_no}}.';
-        $body = strtr($body, [
-            '{{name}}' => $student?->fullName() ?: $teacher?->fullName() ?: '',
-            '{{school}}' => $school->school_name,
-            '{{admission_no}}' => $student?->admission_no ?: $teacher?->employee_id ?: '',
-            '{{class}}' => $student?->schoolClass?->name ?: '',
-            '{{section}}' => $student?->section?->name ?: '',
-        ]);
+        $body = $this->filledCertificateBody(
+            $template?->body,
+            $student,
+            $teacher,
+            $school
+        );
 
         $certificate = IssuedCertificate::query()->create([
             'certificate_no' => 'CERT-'.now()->format('Y').'-'.strtoupper(Str::random(6)),
@@ -100,6 +98,12 @@ class CertificateController extends Controller
     {
         $certificate->load(['student.schoolClass', 'student.section', 'teacher']);
         $school = SchoolSetting::current();
+        $certificate->body = $this->filledCertificateBody(
+            $certificate->body,
+            $certificate->student,
+            $certificate->teacher,
+            $school
+        );
 
         return Pdf::loadView('certificates.pdf', compact('certificate', 'school'))->download($certificate->certificate_no.'.pdf');
     }
@@ -158,5 +162,72 @@ class CertificateController extends Controller
         abort_unless($row && Storage::disk('local')->exists($row->file_path), 404);
 
         return Storage::disk('local')->download($row->file_path, $row->title);
+    }
+
+    private function filledCertificateBody(?string $templateBody, ?Student $student, ?Teacher $teacher, SchoolSetting $school): string
+    {
+        $body = filled($templateBody)
+            ? $templateBody
+            : 'This is to certify that {{name}} (ID {{admission_no}}) of class {{class}} {{section}} at {{school}}.';
+
+        $name = $student?->fullName() ?: $teacher?->fullName() ?: '';
+        $identifier = $student?->admission_no ?: $teacher?->employee_id ?: '';
+        $className = $student?->schoolClass?->name ?: '';
+        $sectionName = $student?->section?->name ?: '';
+        $class = $className;
+        if ($sectionName !== '' && $className !== '' && ! str_ends_with($className, $sectionName) && ! str_contains($className, ' - '.$sectionName)) {
+            $class = trim($className.' '.$sectionName);
+        } elseif ($className === '') {
+            $class = $sectionName;
+        }
+        $replacements = [
+            'name' => $name,
+            'school' => $school->school_name ?: '',
+            'school_name' => $school->school_name ?: '',
+            'admission_no' => $identifier,
+            'student_id' => $student?->admission_no ?: '',
+            'id' => $identifier,
+            'class' => $student?->schoolClass?->name ?: '',
+            'section' => $student?->section?->name ?: '',
+        ];
+
+        foreach ($replacements as $key => $value) {
+            $body = str_ireplace(
+                ['{{'.$key.'}}', '{{ '.$key.' }}', '{'.$key.'}', '['.$key.']', '@{{'.$key.'}}'],
+                $value,
+                $body
+            );
+        }
+
+        $body = $this->fillEmptyCertificateLabels($body, [
+            'School Name' => $school->school_name ?: '',
+            'Student Name' => $name,
+            'Name' => $name,
+            'Admission No' => $identifier,
+            'Student ID' => $identifier,
+            'ID' => $identifier,
+            'Class' => $class,
+            'School' => $school->school_name ?: '',
+        ]);
+
+        if ($name !== '' && ! str_contains($body, $name)) {
+            $body = trim($body)."\nName: {$name}\nID: {$identifier}\nClass: {$class}\nSchool Name: ".($school->school_name ?: '');
+        }
+
+        return trim($body);
+    }
+
+    private function fillEmptyCertificateLabels(string $body, array $labels): string
+    {
+        foreach ($labels as $label => $value) {
+            if ($value === '') {
+                continue;
+            }
+
+            $pattern = '/('.preg_quote($label, '/').'\s*:)\s*(?=(?:[A-Za-z][A-Za-z ]*\s*:)|$)/i';
+            $body = preg_replace($pattern, '$1 '.$value.' ', $body) ?? $body;
+        }
+
+        return trim(preg_replace('/[ \t]+/', ' ', $body) ?? $body);
     }
 }

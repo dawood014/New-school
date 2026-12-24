@@ -15,6 +15,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Services\FinancialSummaryService;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -75,9 +76,15 @@ class DashboardController extends Controller
             ];
         }
 
+        $finance = null;
+        if (! $isPortalUser && ($user->hasPermission('reports.view') || $user->hasPermission('accounting.manage') || $user->hasPermission('fees.manage'))) {
+            $finance = app(FinancialSummaryService::class)->summary();
+        }
+
         return view('dashboard.index', [
             'stats' => $stats,
             'portal' => $portal,
+            'finance' => $finance,
             'isPortalUser' => $isPortalUser,
             'session' => $session,
             'activities' => $isPortalUser ? collect() : ActivityLog::query()->with('user')->latest()->limit(8)->get(),

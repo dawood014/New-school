@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'whatsapp/webhook',
             'payments/jazzcash/return',
+            'payments/easypaisa/return',
             'biometric/ingest',
         ]);
     })

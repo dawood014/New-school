@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StudentController extends Controller
@@ -224,6 +225,25 @@ class StudentController extends Controller
         ]);
 
         return back()->with('success', 'Document uploaded.');
+    }
+
+    public function resetPassword(Student $student): RedirectResponse
+    {
+        abort_unless(auth()->user()->hasPermission('students.manage') || auth()->user()->hasRole(['super_admin', 'school_admin', 'principal']), 403);
+
+        if (! $student->user_id) {
+            return back()->with('error', 'This student does not have a login account yet. Create a login before resetting the password.');
+        }
+
+        $password = Str::password(12);
+        $user = $student->user;
+        $user->password = $password;
+        $user->save();
+        ActivityLog::record('student.password_reset', 'Reset login password for student '.$student->id);
+
+        return back()
+            ->with('success', 'A new password was generated for this student login. Copy it now and share it securely. It will not be shown again.')
+            ->with('generated_password', $password);
     }
 
     private function validated(Request $request, ?int $studentId = null): array

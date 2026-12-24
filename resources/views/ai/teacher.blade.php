@@ -2,7 +2,7 @@
 @section('title', 'Teacher Assistant')
 @section('content')
     @unless ($configured)
-        <p class="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">Lesson plans and questions can still be generated as editable drafts. Review every draft before approval.</p>
+        <p class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">The assistant service is not configured. Add the API key to the environment file before generating lesson plans or questions. Manual questions can still be saved.</p>
     @endunless
 
     <div class="grid gap-6 xl:grid-cols-2">
@@ -47,20 +47,23 @@
         <h3 class="font-semibold md:col-span-3">Add a question manually</h3>
         <select class="erp-input" name="school_class_id">@foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach</select>
         <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>
-        <select class="erp-input" name="type"><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>
+        <select class="erp-input" name="type" data-question-type><option value="mcq">MCQ</option><option value="true_false">True / False</option><option value="short">Short</option><option value="long">Long</option><option value="fill_blank">Fill blank</option></select>
         <input class="erp-input" name="chapter" placeholder="Chapter">
         <input class="erp-input" name="topic" placeholder="Topic">
         <select class="erp-input" name="difficulty"><option>easy</option><option selected>medium</option><option>hard</option></select>
         <input class="erp-input md:col-span-3" name="question_text" placeholder="Question text" required>
         <input class="erp-input" name="marks" type="number" step="0.5" value="1">
-        <input class="erp-input" name="correct_answer" placeholder="Correct answer / true or false">
-        <select class="erp-input" name="correct_option"><option value="">Correct MCQ option</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-        <input class="erp-input" name="option_a" placeholder="Option A">
-        <input class="erp-input" name="option_b" placeholder="Option B">
-        <input class="erp-input" name="option_c" placeholder="Option C">
-        <input class="erp-input" name="option_d" placeholder="Option D">
+        <div data-type-fields="mcq" class="contents">
+            <select class="erp-input" name="correct_option"><option value="">Correct MCQ option</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+            <input class="erp-input" name="option_a" placeholder="Option A">
+            <input class="erp-input" name="option_b" placeholder="Option B">
+            <input class="erp-input" name="option_c" placeholder="Option C">
+            <input class="erp-input" name="option_d" placeholder="Option D">
+        </div>
+        <select class="erp-input" name="true_false_answer" data-type-fields="true_false"><option value="true">True</option><option value="false">False</option></select>
+        <input class="erp-input md:col-span-3" name="correct_answer" data-type-fields="short long fill_blank" placeholder="Expected answer">
         <input class="erp-input md:col-span-3" name="explanation" placeholder="Explanation">
-        <input class="erp-input md:col-span-3" name="marking_criteria" placeholder="Marking criteria for subjective answers">
+        <input class="erp-input md:col-span-3" name="marking_criteria" data-type-fields="short long fill_blank" placeholder="Marking criteria / rubric">
         <button class="erp-btn md:col-span-3">Save draft question</button>
     </form>
 
@@ -162,3 +165,22 @@
         <div class="px-4 py-3">{{ $questions->links() }}</div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-question-type]').forEach(function (select) {
+        const form = select.closest('form');
+        const sync = function () {
+            form.querySelectorAll('[data-type-fields]').forEach(function (field) {
+                const types = field.getAttribute('data-type-fields').split(' ');
+                const show = types.includes(select.value);
+                field.hidden = !show;
+                field.querySelectorAll('input, select, textarea').forEach(function (input) { input.disabled = !show; });
+                if (field.matches('input, select, textarea')) field.disabled = !show;
+            });
+        };
+        select.addEventListener('change', sync);
+        sync();
+    });
+</script>
+@endpush

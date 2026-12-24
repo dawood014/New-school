@@ -30,6 +30,7 @@ class PaymentController extends Controller
         return view('payments.index', [
             'transactions' => $transactions,
             'jazzcashConfigured' => $this->payments->jazzcashConfigured(),
+            'easypaisaConfigured' => $this->payments->easypaisaConfigured(),
             'refunds' => PaymentRefund::query()->with('transaction')->latest()->limit(10)->get(),
         ]);
     }
@@ -37,10 +38,13 @@ class PaymentController extends Controller
     public function start(Request $request, FeeInvoice $invoice): View|RedirectResponse
     {
         $this->authorizeInvoice($invoice);
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01']]);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'gateway' => ['nullable', 'in:jazzcash,easypaisa'],
+        ]);
 
         try {
-            $transaction = $this->payments->start($invoice, (float) $data['amount']);
+            $transaction = $this->payments->start($invoice, (float) $data['amount'], $data['gateway'] ?? 'jazzcash');
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -58,6 +62,21 @@ class PaymentController extends Controller
     {
         try {
             $transaction = $this->payments->handleGatewayResponse($request->all());
+        } catch (InvalidArgumentException $e) {
+            return redirect()->route('login')->with('error', $e->getMessage());
+        }
+
+        if ($transaction->status === 'paid') {
+            return redirect()->route('fees.show', $transaction->fee_invoice_id)->with('success', 'Payment verified. Receipt '.$transaction->payment?->receipt_no);
+        }
+
+        return redirect()->route('fees.show', $transaction->fee_invoice_id)->with('error', $transaction->failure_reason ?: 'Payment was not successful.');
+    }
+
+    public function easypaisaReturn(Request $request): RedirectResponse
+    {
+        try {
+            $transaction = $this->payments->handleEasyPaisaResponse($request->all());
         } catch (InvalidArgumentException $e) {
             return redirect()->route('login')->with('error', $e->getMessage());
         }

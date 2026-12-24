@@ -55,6 +55,24 @@ class InventoryController extends Controller
         return back()->with('success', 'Category saved.');
     }
 
+    public function updateCategory(Request $request, InventoryCategory $category): RedirectResponse
+    {
+        $category->update($request->validate(['name' => ['required', 'string', 'max:100', SchoolUnique::rule('inventory_categories', 'name', $category->id)]]));
+
+        return back()->with('success', 'Category updated.');
+    }
+
+    public function destroyCategory(InventoryCategory $category): RedirectResponse
+    {
+        if ($category->items()->exists()) {
+            return back()->with('error', 'This category still has items and cannot be deleted.');
+        }
+
+        $category->delete();
+
+        return back()->with('success', 'Category deleted.');
+    }
+
     public function storeLocation(Request $request): RedirectResponse
     {
         InventoryLocation::query()->create($request->validate(['name' => ['required', 'string', 'max:100', SchoolUnique::rule('inventory_locations', 'name')]]));
@@ -82,7 +100,7 @@ class InventoryController extends Controller
             'inventory_category_id' => ['nullable', 'exists:inventory_categories,id'],
             'inventory_location_id' => ['nullable', 'exists:inventory_locations,id'],
             'unit' => ['required', 'string', 'max:20'],
-            'reorder_level' => ['required', 'numeric', 'min:0'],
+            'reorder_level' => ['required', 'integer', 'min:0'],
             'unit_cost' => ['required', 'numeric', 'min:0'],
         ]);
         InventoryItem::query()->create($data + ['quantity' => 0, 'status' => 'active']);
@@ -95,7 +113,7 @@ class InventoryController extends Controller
         $data = $request->validate([
             'inventory_item_id' => ['required', 'exists:inventory_items,id'],
             'type' => ['required', 'in:in,out,adjustment,transfer,damage,loss'],
-            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'quantity' => ['required', 'integer', 'min:1'],
             'to_location_id' => ['nullable', 'exists:inventory_locations,id'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
@@ -122,7 +140,7 @@ class InventoryController extends Controller
         $data = $request->validate([
             'inventory_supplier_id' => ['required', 'exists:inventory_suppliers,id'],
             'inventory_item_id' => ['required', 'exists:inventory_items,id'],
-            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'quantity' => ['required', 'integer', 'min:1'],
             'unit_cost' => ['required', 'numeric', 'min:0'],
         ]);
 

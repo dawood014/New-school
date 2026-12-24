@@ -45,10 +45,37 @@ class ReportController extends Controller
         return view('reports.attendance', compact('rows', 'month'));
     }
 
-    public function fees(): View
+    public function fees(Request $request): View
     {
+        $invoices = FeeInvoice::query()
+            ->with(['student.schoolClass', 'payments'])
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('invoice_no', 'like', "%{$search}%")
+                        ->orWhereHas('student', function ($student) use ($search) {
+                            $student->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('last_name', 'like', "%{$search}%")
+                                ->orWhere('admission_no', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($request->student_id, fn ($q, $id) => $q->where('student_id', $id))
+            ->when($request->class_id, fn ($q, $id) => $q->whereHas('student', fn ($student) => $student->where('school_class_id', $id)))
+            ->when($request->status, fn ($q, $status) => $q->where('status', $status))
+            ->when($request->from, fn ($q, $from) => $q->whereDate('issue_date', '>=', $from))
+            ->when($request->to, fn ($q, $to) => $q->whereDate('issue_date', '<=', $to))
+            ->latest()
+            ->get();
+
         return view('reports.fees', [
-            'invoices' => FeeInvoice::query()->with('student.schoolClass')->latest()->get(),
+            'invoices' => $invoices,
+            'students' => Student::query()->where('status', 'active')->orderBy('first_name')->get(),
+            'classes' => SchoolClass::query()->orderBy('numeric_order')->get(),
+            'totals' => [
+                'invoiced' => $invoices->sum('total_amount'),
+                'paid' => $invoices->sum('paid_amount'),
+                'balance' => $invoices->sum(fn ($invoice) => $invoice->balance()),
+            ],
         ]);
     }
 
