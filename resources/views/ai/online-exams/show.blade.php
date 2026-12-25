@@ -2,14 +2,77 @@
 @section('title', $exam->title)
 @section('content')
     <div class="mb-4 flex flex-wrap gap-3">
-        @if ($exam->status === 'draft')
-            <form method="POST" action="{{ route('online-exams.publish', $exam) }}">@csrf<button class="erp-btn">Publish examination</button></form>
+        @if (in_array($exam->status, ['draft', 'scheduled'], true))
+            @if ($exam->status === 'draft')
+                <form method="POST" action="{{ route('online-exams.schedule', $exam) }}">@csrf<button class="erp-btn-secondary">Schedule examination</button></form>
+            @endif
+            <form method="POST" action="{{ route('online-exams.announce', $exam) }}">@csrf<button class="erp-btn-secondary">Announce {{ $exam->type === 'quiz' ? 'quiz' : 'examination' }}</button></form>
+            <form method="POST" action="{{ route('online-exams.publish', $exam) }}">@csrf<button class="erp-btn">Start {{ $exam->type === 'quiz' ? 'quiz' : 'examination' }}</button></form>
+        @endif
+        @if ($exam->status === 'announced')
+            <form method="POST" action="{{ route('online-exams.publish', $exam) }}">@csrf<button class="erp-btn">Start {{ $exam->type === 'quiz' ? 'quiz' : 'examination' }}</button></form>
+        @endif
+        @if ($exam->status === 'published')
+            <form method="POST" action="{{ route('online-exams.pause', $exam) }}">@csrf<button class="erp-btn-secondary">Pause</button></form>
+            <form method="POST" action="{{ route('online-exams.stop', $exam) }}">@csrf<button class="erp-btn-secondary">Stop</button></form>
+        @endif
+        @if ($exam->status === 'paused')
+            <form method="POST" action="{{ route('online-exams.resume', $exam) }}">@csrf<button class="erp-btn">Resume</button></form>
+            <form method="POST" action="{{ route('online-exams.stop', $exam) }}">@csrf<button class="erp-btn-secondary">Stop</button></form>
+        @endif
+        @if ($exam->status !== 'cancelled')
+            <form method="POST" action="{{ route('online-exams.cancel', $exam) }}" onsubmit="return confirm('Cancel this examination?')">@csrf<button class="erp-btn-secondary">Cancel</button></form>
+        @endif
+        @if (! auth()->user()->hasRole('teacher') && $exam->isOfficial())
+            <form method="POST" action="{{ route('online-exams.results.approve', $exam) }}">@csrf<button class="erp-btn-secondary">Approve results</button></form>
         @endif
         @if (! auth()->user()->hasRole('teacher') || $exam->type === 'quiz')
             <form method="POST" action="{{ route('online-exams.results.publish', $exam) }}">@csrf<button class="erp-btn-secondary">Publish results</button></form>
         @endif
+        <a class="erp-btn-secondary" href="{{ route('online-exams.monitor', $exam) }}">Monitor / submissions</a>
+        <a class="erp-btn-secondary" href="{{ route('online-exams.reports', $exam) }}">View results</a>
+        <a class="erp-btn-secondary" href="{{ route('online-exams.results.export', $exam) }}">Export Excel/CSV</a>
         <a class="erp-btn-secondary" href="{{ route('online-exams.pdf', $exam) }}">Download report</a>
+        @if ($exam->status === 'draft' && $exam->attempts->isEmpty())
+            <form method="POST" action="{{ route('online-exams.destroy', $exam) }}" onsubmit="return confirm('Delete this draft examination?')">
+                @csrf @method('DELETE')
+                <button class="erp-btn-secondary">Delete draft</button>
+            </form>
+        @endif
     </div>
+
+    @if ($exam->status !== 'cancelled')
+        <form method="POST" action="{{ route('online-exams.reschedule', $exam) }}" class="erp-card mb-4 grid gap-3 p-5 md:grid-cols-4">
+            @csrf
+            <h3 class="font-semibold md:col-span-4">Reschedule</h3>
+            <input class="erp-input" type="date" name="exam_date" value="{{ $exam->exam_date->toDateString() }}" required>
+            <input class="erp-input" type="time" name="start_time" value="{{ substr($exam->start_time, 0, 5) }}" required>
+            <input class="erp-input" type="time" name="end_time" value="{{ substr($exam->end_time, 0, 5) }}" required>
+            <button class="erp-btn">Save new window</button>
+        </form>
+    @endif
+
+    @if (in_array($exam->status, ['draft', 'scheduled', 'announced'], true))
+        <form method="POST" action="{{ route('online-exams.update', $exam) }}" class="erp-card mb-4 grid gap-3 p-5 md:grid-cols-3">
+            @csrf @method('PUT')
+            <h3 class="font-semibold md:col-span-3">Edit examination rules</h3>
+            <input class="erp-input md:col-span-3" name="title" value="{{ $exam->title }}" required>
+            <input class="erp-input" type="date" name="exam_date" value="{{ $exam->exam_date->toDateString() }}" required>
+            <input class="erp-input" type="time" name="start_time" value="{{ substr($exam->start_time, 0, 5) }}" required>
+            <input class="erp-input" type="time" name="end_time" value="{{ substr($exam->end_time, 0, 5) }}" required>
+            <input class="erp-input" type="number" name="duration_minutes" value="{{ $exam->duration_minutes }}" min="5">
+            <input class="erp-input" type="number" name="passing_marks" value="{{ $exam->passing_marks }}">
+            <input class="erp-input" type="number" name="allowed_attempts" value="{{ $exam->allowed_attempts ?: 1 }}" min="1" max="5">
+            <input class="erp-input" type="number" name="question_count" value="{{ $exam->question_count }}">
+            <input class="erp-input" type="number" step="0.25" name="negative_marks" value="{{ $exam->negative_marks }}">
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="negative_marking" value="1" @checked($exam->negative_marking)> Negative marking</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="randomize_questions" value="1" @checked($exam->randomize_questions)> Randomize questions</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="randomize_options" value="1" @checked($exam->randomize_options)> Randomize options</label>
+            <textarea class="erp-input md:col-span-3" name="description" placeholder="Description">{{ $exam->description }}</textarea>
+            <textarea class="erp-input md:col-span-3" name="instructions" placeholder="Instructions">{{ $exam->instructions }}</textarea>
+            <button class="erp-btn">Save changes</button>
+        </form>
+    @endif
 
     <div class="grid gap-4 md:grid-cols-4">
         @php
@@ -26,7 +89,7 @@
         <div class="erp-card p-5"><p class="text-sm text-slate-500">Status</p><p class="mt-2 font-semibold">{{ ucfirst($exam->status) }}</p></div>
     </div>
 
-    @if ($exam->status === 'draft')
+    @if (in_array($exam->status, ['draft', 'scheduled', 'announced'], true))
         <form method="POST" action="{{ route('online-exams.questions.store', $exam) }}" class="erp-card mt-6 grid gap-3 p-5 md:grid-cols-2">
             @csrf
             <h3 class="font-semibold md:col-span-2">Add question manually</h3>

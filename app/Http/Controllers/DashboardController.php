@@ -10,6 +10,7 @@ use App\Models\Examination;
 use App\Models\FeeInvoice;
 use App\Models\Homework;
 use App\Models\Notice;
+use App\Models\OnlineExam;
 use App\Models\ParentGuardian;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -81,6 +82,16 @@ class DashboardController extends Controller
             $finance = app(FinancialSummaryService::class)->summary();
         }
 
+        $onlineExams = collect();
+        if ($user->hasRole('student') && $user->student) {
+            $onlineExams = OnlineExam::query()
+                ->with('subject')
+                ->eligibleForStudent($user->student)
+                ->latest('exam_date')
+                ->limit(8)
+                ->get();
+        }
+
         return view('dashboard.index', [
             'stats' => $stats,
             'portal' => $portal,
@@ -94,6 +105,7 @@ class DashboardController extends Controller
                 ->orderBy('start_date')
                 ->limit(5)
                 ->get(),
+            'onlineExams' => $onlineExams,
             'role' => $user->role?->slug,
         ]);
     }

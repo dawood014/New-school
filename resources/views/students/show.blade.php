@@ -13,11 +13,12 @@
                     @if (auth()->user()->hasPermission('students.manage'))
                         <a class="erp-btn-secondary" href="{{ route('students.edit', $student) }}">Edit</a>
                     @endif
-                    @if (auth()->user()->hasPermission('students.manage') || auth()->user()->hasRole(['super_admin', 'school_admin', 'principal']))
-                        <form method="POST" action="{{ route('students.reset-password', $student) }}" onsubmit="return confirm('Generate a new password for this student login?')">
-                            @csrf
-                            <button class="erp-btn-secondary" type="submit">Reset password</button>
-                        </form>
+                    @if (auth()->user()->hasRole(['super_admin', 'school_admin']))
+                        <button class="erp-btn-secondary" type="button" data-reset-password
+                            data-name="{{ $student->fullName() }}"
+                            data-id="{{ $student->admission_no }}"
+                            data-login="{{ $student->user?->email ?: $student->email }}"
+                            data-action="{{ route('students.reset-password', $student) }}">Reset password</button>
                     @endif
                 </div>
             </div>
@@ -138,4 +139,5 @@
             </div>
         </div>
     </div>
+    @include('students.partials.password-reset-modal')
 @endsection

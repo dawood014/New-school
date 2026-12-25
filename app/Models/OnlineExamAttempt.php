@@ -14,7 +14,8 @@ class OnlineExamAttempt extends Model
     use BelongsToSchool;
 
     protected $fillable = [
-        'online_exam_id', 'student_id', 'started_at', 'submitted_at', 'expires_at', 'status', 'ip_address', 'user_agent',
+        'online_exam_id', 'student_id', 'attempt_number', 'started_at', 'submitted_at', 'expires_at', 'last_activity_at',
+        'question_order', 'option_orders', 'review_flags', 'skipped_flags', 'restricted_until', 'extra_seconds', 'status', 'ip_address', 'user_agent',
     ];
 
     protected function casts(): array
@@ -23,7 +24,28 @@ class OnlineExamAttempt extends Model
             'started_at' => 'datetime',
             'submitted_at' => 'datetime',
             'expires_at' => 'datetime',
+            'last_activity_at' => 'datetime',
+            'restricted_until' => 'datetime',
+            'question_order' => 'array',
+            'option_orders' => 'array',
+            'review_flags' => 'array',
+            'skipped_flags' => 'array',
         ];
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(OnlineExamEvent::class);
+    }
+
+    public function restrictions(): HasMany
+    {
+        return $this->hasMany(OnlineExamRestriction::class);
+    }
+
+    public function isRestricted(): bool
+    {
+        return $this->restricted_until && now()->lt($this->restricted_until);
     }
 
     public function exam(): BelongsTo

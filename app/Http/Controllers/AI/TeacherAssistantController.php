@@ -106,6 +106,7 @@ class TeacherAssistantController extends Controller
     {
         $data = $request->validate([
             'school_class_id' => ['required', 'exists:school_classes,id'],
+            'section_id' => ['nullable', 'exists:sections,id'],
             'subject_id' => ['required', 'exists:subjects,id'],
             'chapter' => ['nullable', 'string', 'max:180'],
             'topic' => ['nullable', 'string', 'max:180'],
@@ -142,6 +143,7 @@ class TeacherAssistantController extends Controller
         $question = QuestionBank::query()->create([
             'created_by' => $request->user()->id,
             'school_class_id' => $data['school_class_id'],
+            'section_id' => $data['section_id'] ?? null,
             'subject_id' => $data['subject_id'],
             'chapter' => $data['chapter'] ?? null,
             'topic' => $data['topic'] ?? null,

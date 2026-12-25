@@ -44,6 +44,13 @@
                     <td>{{ $student->parentGuardian?->fullName() ?? '—' }}</td>
                     <td>{{ ucfirst($student->status) }}</td>
                     <td class="text-right">
+                        @if (auth()->user()->hasRole(['super_admin', 'school_admin']))
+                            <button class="erp-btn-secondary mb-2" type="button" data-reset-password
+                                data-name="{{ $student->fullName() }}"
+                                data-id="{{ $student->admission_no }}"
+                                data-login="{{ $student->user?->email ?: $student->email }}"
+                                data-action="{{ route('students.reset-password', $student) }}">Reset Password</button>
+                        @endif
                         <x-action-menu :actions="[
                             ['label' => 'View Details', 'url' => route('students.show', $student), 'icon' => '👁'],
                             ['label' => 'Edit', 'url' => route('students.edit', $student), 'icon' => '✎', 'permission' => 'students.manage'],
@@ -65,4 +72,5 @@
         </table>
     </div>
     <div class="mt-4">{{ $students->links() }}</div>
+    @include('students.partials.password-reset-modal')
 @endsection

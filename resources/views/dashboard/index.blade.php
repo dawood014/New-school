@@ -51,6 +51,13 @@
         <div class="erp-card p-5">
             <h3 class="font-semibold">Upcoming Examinations</h3>
             <div class="mt-4 space-y-3">
+                @php $visibleOnlineExams = auth()->user()->hasRole('student') ? ($onlineExams ?? collect()) : collect(); @endphp
+                @foreach ($visibleOnlineExams as $onlineExam)
+                    <a href="{{ route('my-exams.show', $onlineExam) }}" class="block rounded-xl bg-slate-50 px-4 py-3">
+                        <p class="text-sm font-medium">{{ $onlineExam->title }}</p>
+                        <p class="text-xs text-slate-500">{{ $onlineExam->subject?->name }} · {{ $onlineExam->exam_date?->format('d M Y') }} · {{ $onlineExam->status === 'announced' ? 'Announced' : ($onlineExam->isOpenNow() ? 'Open' : ucfirst($onlineExam->status)) }}</p>
+                    </a>
+                @endforeach
                 @forelse ($upcomingExams as $exam)
                     @php
                         $examUrl = auth()->user()->hasPermission('exams.manage')
@@ -69,7 +76,9 @@
                         </div>
                     @endif
                 @empty
-                    <p class="text-sm text-slate-500">No upcoming examinations.</p>
+                    @if ($visibleOnlineExams->isEmpty())
+                        <p class="text-sm text-slate-500">No upcoming examinations.</p>
+                    @endif
                 @endforelse
             </div>
         </div>

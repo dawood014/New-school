@@ -93,7 +93,7 @@ class AiIntegrationTest extends TestCase
 
         $this->actingAs($admin)->post('/online-exams/'.$exam->id.'/publish')->assertRedirect();
 
-        $this->actingAs($studentUser)->post('/my-exams/'.$exam->id.'/start')->assertRedirect();
+        $this->actingAs($studentUser)->post('/my-exams/'.$exam->id.'/start', ['instructions_accepted' => '1'])->assertRedirect();
         $this->actingAs($studentUser)->get('/my-exams/'.$exam->id.'/take')->assertOk()->assertSee('What is 2 + 2?');
 
         $questionId = $exam->questions()->first()->id;

@@ -18,14 +18,23 @@ class ExamEvaluationService
         $attempt->load(['exam.questions.options', 'answers']);
         $obtained = 0;
         $needsReview = false;
+        $questions = $attempt->exam->questions;
+        if (! empty($attempt->question_order)) {
+            $questions = collect($attempt->question_order)
+                ->map(fn ($id) => $questions->firstWhere('id', (int) $id))
+                ->filter()
+                ->values();
+        }
 
-        foreach ($attempt->exam->questions as $question) {
+        foreach ($questions as $question) {
             $answer = $attempt->answers->firstWhere('online_exam_question_id', $question->id)
                 ?? $attempt->answers()->create(['online_exam_question_id' => $question->id]);
 
             if ($question->isObjective()) {
                 $correct = $this->isObjectiveCorrect($question, $answer);
-                $marks = $correct ? (float) $question->marks : 0;
+                $penalty = $attempt->exam->negative_marking ? (float) ($attempt->exam->negative_marks ?: 0) : 0;
+                $answered = filled($answer->selected_option) || filled($answer->answer_text);
+                $marks = $correct ? (float) $question->marks : (($answered && $penalty > 0) ? -$penalty : 0);
                 $answer->update([
                     'is_correct' => $correct,
                     'auto_marks' => $marks,
@@ -38,7 +47,7 @@ class ExamEvaluationService
             }
         }
 
-        $total = (float) $attempt->exam->questions->sum('marks');
+        $total = (float) $questions->sum('marks');
 
         return OnlineExamResult::query()->updateOrCreate(
             [
@@ -47,9 +56,9 @@ class ExamEvaluationService
             ],
             [
                 'online_exam_attempt_id' => $attempt->id,
-                'obtained_marks' => $obtained,
+                'obtained_marks' => max(0, $obtained),
                 'total_marks' => $total,
-                'percentage' => $total > 0 ? round(($obtained / $total) * 100, 2) : 0,
+                'percentage' => $total > 0 ? round((max(0, $obtained) / $total) * 100, 2) : 0,
                 'status' => $needsReview ? 'pending_review' : 'preliminary',
             ]
         );

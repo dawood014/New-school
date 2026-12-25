@@ -189,8 +189,8 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::post('/students/{student}/withdraw', [StudentController::class, 'withdraw'])->name('students.withdraw');
         Route::post('/students/{student}/documents', [StudentController::class, 'storeDocument'])->name('students.documents.store');
     });
+    Route::post('/students/{student}/reset-password', [StudentController::class, 'resetPassword'])->name('students.reset-password');
     Route::middleware('permission:students.view')->group(function () {
-        Route::post('/students/{student}/reset-password', [StudentController::class, 'resetPassword'])->name('students.reset-password');
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
         Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
         Route::get('/students/{student}/print', [StudentController::class, 'print'])->name('students.print');
@@ -402,6 +402,7 @@ Route::middleware(['auth', 'subscription'])->group(function () {
     Route::get('/portal/profile', [PortalController::class, 'profile'])->name('portal.profile');
     Route::get('/portal/attendance', [PortalController::class, 'attendance'])->name('portal.attendance');
     Route::get('/portal/results', [PortalController::class, 'results'])->name('portal.results');
+    Route::get('/portal/results/online/{onlineExamResult}/pdf', [PortalController::class, 'onlineResultPdf'])->name('portal.results.online-pdf');
     Route::get('/portal/fees', [PortalController::class, 'fees'])->name('portal.fees');
     Route::get('/portal/homework', [PortalController::class, 'homework'])->name('portal.homework');
 
@@ -451,6 +452,10 @@ Route::middleware(['auth', 'subscription'])->group(function () {
 
     Route::middleware('permission:online_exams.manage')->group(function () {
         Route::get('/question-bank/reviews', [QuestionBankReviewController::class, 'index'])->name('question-bank.reviews');
+        Route::post('/question-bank', [QuestionBankReviewController::class, 'store'])->name('question-bank.store');
+        Route::post('/question-bank/bulk', [QuestionBankReviewController::class, 'bulk'])->name('question-bank.bulk');
+        Route::put('/question-bank/{question}', [QuestionBankReviewController::class, 'update'])->name('question-bank.update');
+        Route::delete('/question-bank/{question}', [QuestionBankReviewController::class, 'destroy'])->name('question-bank.destroy');
         Route::post('/question-bank/{question}/approve', [QuestionBankReviewController::class, 'approve'])->name('question-bank.approve');
         Route::post('/question-bank/{question}/reject', [QuestionBankReviewController::class, 'reject'])->name('question-bank.reject');
     });
@@ -459,7 +464,25 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/online-exams', [OnlineExamController::class, 'index'])->name('online-exams.index');
         Route::post('/online-exams', [OnlineExamController::class, 'store'])->name('online-exams.store');
         Route::get('/online-exams/csv-template', [OnlineExamController::class, 'csvTemplate'])->name('online-exams.csv-template');
+        Route::get('/online-exams/activity', [OnlineExamController::class, 'activity'])->name('online-exams.activity');
         Route::get('/online-exams/{onlineExam}', [OnlineExamController::class, 'show'])->whereNumber('onlineExam')->name('online-exams.show');
+        Route::put('/online-exams/{onlineExam}', [OnlineExamController::class, 'update'])->whereNumber('onlineExam')->name('online-exams.update');
+        Route::delete('/online-exams/{onlineExam}', [OnlineExamController::class, 'destroy'])->whereNumber('onlineExam')->name('online-exams.destroy');
+        Route::post('/online-exams/{onlineExam}/schedule', [OnlineExamController::class, 'schedule'])->name('online-exams.schedule');
+        Route::post('/online-exams/{onlineExam}/announce', [OnlineExamController::class, 'announce'])->name('online-exams.announce');
+        Route::post('/online-exams/{onlineExam}/pause', [OnlineExamController::class, 'pause'])->name('online-exams.pause');
+        Route::post('/online-exams/{onlineExam}/resume', [OnlineExamController::class, 'resume'])->name('online-exams.resume');
+        Route::post('/online-exams/{onlineExam}/stop', [OnlineExamController::class, 'stop'])->name('online-exams.stop');
+        Route::post('/online-exams/{onlineExam}/cancel', [OnlineExamController::class, 'cancel'])->name('online-exams.cancel');
+        Route::post('/online-exams/{onlineExam}/reschedule', [OnlineExamController::class, 'reschedule'])->name('online-exams.reschedule');
+        Route::get('/online-exams/{onlineExam}/monitor', [OnlineExamController::class, 'monitor'])->name('online-exams.monitor');
+        Route::get('/online-exams/{onlineExam}/monitor-feed', [OnlineExamController::class, 'monitorFeed'])->name('online-exams.monitor-feed');
+        Route::post('/online-exams/{onlineExam}/attempts/{attempt}/restrict', [OnlineExamController::class, 'restrict'])->name('online-exams.restrict');
+        Route::post('/online-exams/{onlineExam}/attempts/{attempt}/release', [OnlineExamController::class, 'releaseRestriction'])->name('online-exams.release');
+        Route::post('/online-exams/{onlineExam}/attempts/{attempt}/extra-time', [OnlineExamController::class, 'grantTime'])->name('online-exams.extra-time');
+        Route::post('/online-exams/{onlineExam}/approve-results', [OnlineExamController::class, 'approveResults'])->name('online-exams.results.approve');
+        Route::get('/online-exams/{onlineExam}/results-export', [OnlineExamController::class, 'exportResults'])->name('online-exams.results.export');
+        Route::get('/online-exams/{onlineExam}/reports', [OnlineExamController::class, 'reports'])->name('online-exams.reports');
         Route::post('/online-exams/{onlineExam}/questions', [OnlineExamController::class, 'storeQuestion'])->whereNumber('onlineExam')->name('online-exams.questions.store');
         Route::post('/online-exams/{onlineExam}/import', [OnlineExamController::class, 'importBank'])->whereNumber('onlineExam')->name('online-exams.import');
         Route::post('/online-exams/{onlineExam}/import-csv', [OnlineExamController::class, 'importCsv'])->whereNumber('onlineExam')->name('online-exams.import-csv');
@@ -473,10 +496,13 @@ Route::middleware(['auth', 'subscription'])->group(function () {
 
     Route::middleware('permission:online_exams.take')->group(function () {
         Route::get('/my-exams', [StudentExamController::class, 'index'])->name('my-exams.index');
+        Route::get('/my-exams/results/{onlineExamResult}/pdf', [StudentExamController::class, 'resultPdf'])->name('my-exams.results.pdf');
         Route::get('/my-exams/{onlineExam}', [StudentExamController::class, 'show'])->name('my-exams.show');
         Route::post('/my-exams/{onlineExam}/start', [StudentExamController::class, 'start'])->name('my-exams.start');
         Route::get('/my-exams/{onlineExam}/take', [StudentExamController::class, 'take'])->name('my-exams.take');
-        Route::post('/my-exams/{onlineExam}/answers', [StudentExamController::class, 'saveAnswer'])->name('my-exams.answers.save');
+        Route::post('/my-exams/{onlineExam}/answers', [StudentExamController::class, 'saveAnswer'])->middleware('throttle:60,1')->name('my-exams.answers.save');
+        Route::post('/my-exams/{onlineExam}/heartbeat', [StudentExamController::class, 'heartbeat'])->middleware('throttle:60,1')->name('my-exams.heartbeat');
+        Route::post('/my-exams/{onlineExam}/events', [StudentExamController::class, 'recordEvent'])->name('my-exams.events');
         Route::post('/my-exams/{onlineExam}/submit', [StudentExamController::class, 'submit'])->name('my-exams.submit');
     });
 

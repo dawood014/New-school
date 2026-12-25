@@ -32,7 +32,9 @@ class OnlineExamController extends Controller
 
         if ($request->user()->hasRole('teacher') && $request->user()->teacher) {
             $classIds = $this->teacherClassIds($request);
-            $query->whereIn('school_class_id', $classIds)->where('type', 'quiz');
+            $query->whereIn('school_class_id', $classIds)
+                ->where('type', 'quiz')
+                ->where('created_by', $request->user()->id);
         }
 
         $classes = SchoolClass::query()->orderBy('numeric_order');
@@ -54,6 +56,7 @@ class OnlineExamController extends Controller
             'sections' => $sections->get(),
             'subjects' => $subjects->get(),
             'session' => AcademicSession::current(),
+            'sessions' => AcademicSession::query()->latest()->get(),
         ]);
     }
 
@@ -73,6 +76,14 @@ class OnlineExamController extends Controller
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:300'],
             'passing_marks' => ['required', 'numeric', 'min:0'],
             'type' => ['required', 'in:quiz,midterm,final,practice'],
+            'description' => ['nullable', 'string'],
+            'allowed_attempts' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'negative_marking' => ['nullable', 'boolean'],
+            'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'randomize_questions' => ['nullable', 'boolean'],
+            'randomize_options' => ['nullable', 'boolean'],
+            'question_count' => ['nullable', 'integer', 'min:1'],
+            'academic_session_id' => ['nullable', 'exists:academic_sessions,id'],
         ]);
 
         if ($request->user()->hasRole('teacher')) {
@@ -82,10 +93,16 @@ class OnlineExamController extends Controller
 
         $exam = OnlineExam::query()->create($data + [
             'created_by' => $request->user()->id,
-            'academic_session_id' => AcademicSession::current()?->id,
+            'academic_session_id' => $data['academic_session_id'] ?? AcademicSession::current()?->id,
+            'allowed_attempts' => $data['allowed_attempts'] ?? 1,
+            'negative_marking' => $request->boolean('negative_marking'),
+            'randomize_questions' => $request->boolean('randomize_questions'),
+            'randomize_options' => $request->boolean('randomize_options'),
             'total_marks' => 0,
             'status' => 'draft',
         ]);
+
+        \App\Models\ActivityLog::record('online_exam.created', ($request->user()->role?->slug ?? 'user').' created exam '.$exam->id);
 
         return redirect()->route('online-exams.show', $exam)->with('success', 'Online examination created as a draft.');
     }
@@ -112,7 +129,7 @@ class OnlineExamController extends Controller
     public function storeQuestion(Request $request, OnlineExam $onlineExam): RedirectResponse
     {
         $this->authorizeExamStaff($request, $onlineExam);
-        abort_unless($onlineExam->status === 'draft', 422, 'Published examinations cannot be edited.');
+        abort_unless(in_array($onlineExam->status, ['draft', 'scheduled', 'announced'], true), 422, 'Published examinations cannot be edited.');
 
         $data = $request->validate([
             'type' => ['required', 'in:mcq,true_false,short,long,fill_blank'],
@@ -172,7 +189,7 @@ class OnlineExamController extends Controller
     public function importBank(Request $request, OnlineExam $onlineExam): RedirectResponse
     {
         $this->authorizeExamStaff($request, $onlineExam);
-        abort_unless($onlineExam->status === 'draft', 422);
+        abort_unless(in_array($onlineExam->status, ['draft', 'scheduled', 'announced'], true), 422);
 
         $ids = $request->validate(['question_ids' => ['required', 'array'], 'question_ids.*' => ['exists:question_banks,id']])['question_ids'];
         $questions = QuestionBank::query()->with('options')->whereIn('id', $ids)->where('status', 'approved')->get();
@@ -214,7 +231,7 @@ class OnlineExamController extends Controller
     public function importCsv(Request $request, OnlineExam $onlineExam): RedirectResponse
     {
         $this->authorizeExamStaff($request, $onlineExam);
-        abort_unless($onlineExam->status === 'draft', 422, 'Published examinations cannot be edited.');
+        abort_unless(in_array($onlineExam->status, ['draft', 'scheduled', 'announced'], true), 422, 'Published examinations cannot be edited.');
 
         $request->validate([
             'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt,xlsx,xls'],
@@ -308,15 +325,288 @@ class OnlineExamController extends Controller
     public function publish(Request $request, OnlineExam $onlineExam): RedirectResponse
     {
         $this->authorizeExamStaff($request, $onlineExam);
+        abort_if(in_array($onlineExam->status, ['cancelled', 'stopped'], true), 422, 'This examination cannot be published.');
 
         if ($onlineExam->questions()->count() < 1) {
             return back()->with('error', 'Add at least one question before publishing.');
         }
 
         $this->refreshTotalMarks($onlineExam);
-        $onlineExam->update(['status' => 'published']);
+        $onlineExam->update([
+            'status' => 'published',
+            'started_at' => $onlineExam->started_at ?? now(),
+            'announced_at' => $onlineExam->announced_at ?? now(),
+            'paused_at' => null,
+        ]);
+        $onlineExam->refresh()->openAccessWindowIfNeeded();
+        $this->audit($request, $onlineExam, 'online_exam.started', 'Started examination');
 
-        return back()->with('success', 'Online examination published.');
+        return back()->with('success', 'Examination started. Eligible students can now answer questions.');
+    }
+
+    public function announce(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_if(in_array($onlineExam->status, ['cancelled', 'stopped', 'published', 'paused'], true), 422);
+        abort_unless($onlineExam->questions()->exists(), 422, 'Add questions before announcing.');
+
+        $onlineExam->update([
+            'status' => 'announced',
+            'announced_at' => now(),
+        ]);
+        $this->audit($request, $onlineExam, 'online_exam.announced', 'Announced examination');
+
+        return back()->with('success', 'Examination announced. Students can see the schedule, but questions stay hidden until start.');
+    }
+
+    public function pause(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($onlineExam->status === 'published', 422, 'Only an active examination can be paused.');
+
+        $onlineExam->update([
+            'status' => 'paused',
+            'paused_at' => now(),
+        ]);
+        $this->audit($request, $onlineExam, 'online_exam.paused', 'Paused examination');
+
+        return back()->with('success', 'Examination paused. Saved answers were kept.');
+    }
+
+    public function resume(Request $request, OnlineExam $onlineExam, \App\Services\OnlineExamRuntimeService $runtime): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($onlineExam->status === 'paused', 422, 'Only a paused examination can be resumed.');
+
+        $seconds = $onlineExam->paused_at ? max(0, now()->getTimestamp() - $onlineExam->paused_at->getTimestamp()) : 0;
+        $runtime->extendAttemptsForPause($onlineExam, $seconds);
+        $onlineExam->update([
+            'status' => 'published',
+            'paused_at' => null,
+        ]);
+        $this->audit($request, $onlineExam, 'online_exam.resumed', 'Resumed examination after '.$seconds.' seconds');
+
+        return back()->with('success', 'Examination resumed. Previous answers and remaining time were preserved.');
+    }
+
+    public function update(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless(in_array($onlineExam->status, ['draft', 'scheduled', 'announced'], true), 422, 'Only draft, scheduled, or announced examinations can be edited.');
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'instructions' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'exam_date' => ['required', 'date'],
+            'start_time' => ['required'],
+            'end_time' => ['required'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:300'],
+            'passing_marks' => ['required', 'numeric', 'min:0'],
+            'allowed_attempts' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'question_count' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $onlineExam->update($data + [
+            'negative_marking' => $request->boolean('negative_marking'),
+            'randomize_questions' => $request->boolean('randomize_questions'),
+            'randomize_options' => $request->boolean('randomize_options'),
+        ]);
+
+        $this->audit($request, $onlineExam, 'online_exam.updated', 'Updated examination settings');
+
+        return back()->with('success', 'Examination updated.');
+    }
+
+    public function destroy(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_if($request->user()->hasRole('teacher') && $onlineExam->type !== 'quiz', 403);
+        abort_if($onlineExam->attempts()->exists(), 422, 'Examinations with attempts cannot be deleted. Cancel the examination instead.');
+        abort_unless($onlineExam->status === 'draft', 422, 'Only draft examinations can be deleted.');
+
+        $onlineExam->delete();
+
+        return redirect()->route('online-exams.index')->with('success', 'Draft examination deleted.');
+    }
+
+    public function schedule(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($onlineExam->questions()->exists(), 422, 'Add questions before scheduling.');
+        $onlineExam->update(['status' => 'scheduled']);
+        $this->audit($request, $onlineExam, 'online_exam.scheduled', 'Scheduled examination');
+
+        return back()->with('success', 'Examination scheduled. Announce it before students can see it.');
+    }
+
+    public function stop(Request $request, OnlineExam $onlineExam, \App\Services\AI\ExamEvaluationService $evaluation, \App\Services\OnlineExamRuntimeService $runtime): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        $runtime->submitActiveAttempts($onlineExam, $evaluation, 'stopped');
+        $onlineExam->update([
+            'status' => 'stopped',
+            'stopped_at' => now(),
+            'stopped_by' => $request->user()->id,
+            'paused_at' => null,
+        ]);
+        $this->audit($request, $onlineExam, 'online_exam.stopped', 'Stopped examination and submitted active attempts');
+
+        return back()->with('success', 'Examination stopped. Saved answers were submitted and preserved.');
+    }
+
+    public function cancel(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        $onlineExam->update(['status' => 'cancelled']);
+        \App\Models\ActivityLog::record('online_exam.cancelled', 'Cancelled online examination '.$onlineExam->id);
+
+        return back()->with('success', 'Examination cancelled.');
+    }
+
+    public function reschedule(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_if($onlineExam->status === 'cancelled', 422);
+
+        $data = $request->validate([
+            'exam_date' => ['required', 'date'],
+            'start_time' => ['required'],
+            'end_time' => ['required'],
+        ]);
+        $onlineExam->update($data + ['status' => $onlineExam->status === 'stopped' ? 'published' : $onlineExam->status]);
+
+        return back()->with('success', 'Examination rescheduled.');
+    }
+
+    public function monitor(Request $request, OnlineExam $onlineExam): View
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+
+        $rows = $this->monitorRows($onlineExam);
+
+        return view('ai.online-exams.monitor', [
+            'exam' => $onlineExam->load(['schoolClass', 'section', 'subject']),
+            'rows' => $rows,
+            'counts' => [
+                'assigned' => count($rows),
+                'not_started' => collect($rows)->where('status', 'not_started')->count(),
+                'attempting' => collect($rows)->where('status', 'in_progress')->count(),
+                'submitted' => collect($rows)->where('status', 'submitted')->count(),
+                'expired' => collect($rows)->where('status', 'expired')->count(),
+            ],
+            'events' => $onlineExam->events()->with('student')->latest()->limit(30)->get(),
+            'restrictions' => $onlineExam->restrictions()->with('student')->latest()->limit(20)->get(),
+        ]);
+    }
+
+    public function monitorFeed(Request $request, OnlineExam $onlineExam): \Illuminate\Http\JsonResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+
+        return response()->json([
+            'rows' => $this->monitorRows($onlineExam),
+            'server_time' => now()->toDateTimeString(),
+        ]);
+    }
+
+    public function restrict(Request $request, OnlineExam $onlineExam, OnlineExamAttempt $attempt): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($attempt->online_exam_id === $onlineExam->id, 404);
+        abort_unless($attempt->status === 'in_progress', 422);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'duration_seconds' => ['nullable', 'integer', 'min:30', 'max:1800'],
+        ]);
+        $seconds = (int) ($data['duration_seconds'] ?? 120);
+
+        \App\Models\OnlineExamRestriction::query()->create([
+            'school_id' => $onlineExam->school_id,
+            'online_exam_id' => $onlineExam->id,
+            'online_exam_attempt_id' => $attempt->id,
+            'student_id' => $attempt->student_id,
+            'applied_by' => $request->user()->id,
+            'reason' => $data['reason'],
+            'duration_seconds' => $seconds,
+            'starts_at' => now(),
+            'ends_at' => now()->addSeconds($seconds),
+        ]);
+        $attempt->update(['restricted_until' => now()->addSeconds($seconds)]);
+        \App\Models\ActivityLog::record('online_exam.restricted', 'Restricted attempt '.$attempt->id.' for '.$seconds.' seconds.');
+
+        return back()->with('success', 'Student examination access restricted. Saved answers were kept.');
+    }
+
+    public function releaseRestriction(Request $request, OnlineExam $onlineExam, OnlineExamAttempt $attempt): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($attempt->online_exam_id === $onlineExam->id, 404);
+
+        \App\Models\OnlineExamRestriction::query()
+            ->where('online_exam_attempt_id', $attempt->id)
+            ->whereNull('released_at')
+            ->update([
+                'released_at' => now(),
+                'released_by' => $request->user()->id,
+                'release_type' => 'early',
+            ]);
+        $attempt->update(['restricted_until' => null]);
+        \App\Models\ActivityLog::record('online_exam.restriction_released', 'Released restriction for attempt '.$attempt->id);
+
+        return back()->with('success', 'Restriction released. The student can continue with saved answers.');
+    }
+
+    public function grantTime(Request $request, OnlineExam $onlineExam, OnlineExamAttempt $attempt): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_unless($attempt->online_exam_id === $onlineExam->id && $attempt->status === 'in_progress', 404);
+
+        $data = $request->validate(['minutes' => ['required', 'integer', 'min:1', 'max:60']]);
+        $attempt->update([
+            'expires_at' => $attempt->expires_at->copy()->addMinutes((int) $data['minutes']),
+            'extra_seconds' => $attempt->extra_seconds + ((int) $data['minutes'] * 60),
+        ]);
+        \App\Models\ActivityLog::record('online_exam.extra_time', 'Granted '.$data['minutes'].' extra minutes to attempt '.$attempt->id);
+
+        return back()->with('success', 'Extra time granted and recorded.');
+    }
+
+    public function approveResults(Request $request, OnlineExam $onlineExam): RedirectResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        abort_if($request->user()->hasRole('teacher') && $onlineExam->isOfficial(), 403);
+
+        OnlineExamResult::query()
+            ->where('online_exam_id', $onlineExam->id)
+            ->whereIn('status', ['preliminary', 'reviewed'])
+            ->update(['status' => 'approved']);
+        $this->audit($request, $onlineExam, 'online_exam.results_approved', 'Approved examination results');
+
+        return back()->with('success', 'Results approved. Publish them when ready.');
+    }
+
+    public function exportResults(Request $request, OnlineExam $onlineExam): StreamedResponse
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        $onlineExam->load(['results.student', 'schoolClass', 'subject']);
+
+        return response()->streamDownload(function () use ($onlineExam) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Student', 'Obtained', 'Total', 'Percentage', 'Status']);
+            foreach ($onlineExam->results as $result) {
+                fputcsv($handle, [
+                    $result->student?->fullName(),
+                    $result->obtained_marks,
+                    $result->total_marks,
+                    $result->percentage,
+                    $result->status,
+                ]);
+            }
+            fclose($handle);
+        }, 'online-exam-results-'.$onlineExam->id.'.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function review(Request $request, OnlineExam $onlineExam, OnlineExamAttempt $attempt): View
@@ -348,6 +638,7 @@ class OnlineExamController extends Controller
         ]);
         $answer->evaluation?->update(['status' => 'approved', 'reviewed_by' => $request->user()->id]);
         $evaluation->finalize($answer->attempt);
+        \App\Models\ActivityLog::record('online_exam.marks_edited', 'Updated marks for answer '.$answer->id.' on examination '.$onlineExam->id);
 
         return back()->with('success', 'Teacher marks saved. Suggested marks were not treated as final until you approved them.');
     }
@@ -357,6 +648,16 @@ class OnlineExamController extends Controller
         $this->authorizeExamStaff($request, $onlineExam);
         if ($request->user()->hasRole('teacher')) {
             abort_unless($onlineExam->type === 'quiz', 403, 'Teachers cannot publish official examination results.');
+        }
+
+        if ($onlineExam->isOfficial()) {
+            $unapproved = OnlineExamResult::query()
+                ->where('online_exam_id', $onlineExam->id)
+                ->whereNotIn('status', ['approved', 'published'])
+                ->exists();
+            if ($unapproved) {
+                return back()->with('error', 'Approve official examination results before publishing them.');
+            }
         }
 
         $pending = OnlineExamResult::query()
@@ -372,8 +673,27 @@ class OnlineExamController extends Controller
             'status' => 'published',
             'published_at' => now(),
         ]);
+        $this->audit($request, $onlineExam, 'online_exam.results_published', 'Published examination results');
 
         return back()->with('success', 'Online examination results published.');
+    }
+
+    public function reports(Request $request, OnlineExam $onlineExam): View
+    {
+        $this->authorizeExamStaff($request, $onlineExam);
+        $onlineExam->load(['results.student.schoolClass', 'results.student.section', 'schoolClass', 'subject', 'section']);
+
+        return view('ai.online-exams.reports', ['exam' => $onlineExam]);
+    }
+
+    public function activity(Request $request): View
+    {
+        abort_unless($request->user()->hasPermission('online_exams.manage'), 403);
+
+        return view('ai.online-exams.activity', [
+            'logs' => \App\Models\ActivityLog::query()->with('user')->where('action', 'like', 'online_exam.%')->latest()->paginate(40),
+            'events' => \App\Models\OnlineExamEvent::query()->with(['student', 'exam'])->latest()->limit(40)->get(),
+        ]);
     }
 
     public function pdf(Request $request, OnlineExam $onlineExam): Response
@@ -384,6 +704,46 @@ class OnlineExamController extends Controller
         return Pdf::loadView('ai.online-exams.pdf', ['exam' => $onlineExam])->download('online-exam-'.$onlineExam->id.'.pdf');
     }
 
+    private function monitorRows(OnlineExam $exam): array
+    {
+        $students = \App\Models\Student::query()
+            ->with(['schoolClass', 'section'])
+            ->where('school_class_id', $exam->school_class_id)
+            ->when($exam->section_id, fn ($query) => $query->where('section_id', $exam->section_id))
+            ->where('status', 'active')
+            ->orderBy('first_name')
+            ->get();
+
+        $attempts = $exam->attempts()->with('student')->get()->groupBy('student_id');
+        $eventCounts = $exam->events()->selectRaw('student_id, count(*) as total')->groupBy('student_id')->pluck('total', 'student_id');
+
+        return $students->map(function ($student) use ($exam, $attempts, $eventCounts) {
+            $attempt = $attempts->get($student->id)?->sortByDesc('attempt_number')->first();
+            $clock = $exam->isPaused() && $exam->paused_at ? $exam->paused_at : now();
+            $remaining = $attempt?->expires_at ? max(0, $attempt->expires_at->getTimestamp() - $clock->getTimestamp()) : null;
+            $expired = $attempt?->status === 'in_progress' && ! $exam->isPaused() && $attempt->isExpired();
+
+            return [
+                'attempt_id' => $attempt?->id,
+                'student' => $student->fullName(),
+                'admission_no' => $student->admission_no,
+                'class' => $student->schoolClass?->name,
+                'section' => $student->section?->name,
+                'exam' => $exam->title,
+                'status' => $expired ? 'expired' : ($attempt?->status ?? 'not_started'),
+                'started_at' => optional($attempt?->started_at)->format('H:i:s'),
+                'submitted_at' => optional($attempt?->submitted_at)->format('d M Y H:i:s'),
+                'remaining' => $remaining,
+                'last_activity' => optional($attempt?->last_activity_at)->diffForHumans() ?? '—',
+                'submitted' => $attempt?->status === 'submitted',
+                'connection' => $attempt?->last_activity_at && $attempt->last_activity_at->gt(now()->subMinutes(2)) ? 'Active' : ($attempt ? 'Idle' : 'Not started'),
+                'alerts' => (int) ($eventCounts[$student->id] ?? 0),
+                'restricted' => $attempt?->isRestricted() ?? false,
+                'restricted_seconds' => $attempt?->isRestricted() ? max(0, $attempt->restricted_until->getTimestamp() - now()->getTimestamp()) : 0,
+            ];
+        })->all();
+    }
+
     private function refreshTotalMarks(OnlineExam $exam): void
     {
         $exam->update(['total_marks' => $exam->questions()->sum('marks')]);
@@ -391,12 +751,19 @@ class OnlineExamController extends Controller
 
     private function authorizeExamStaff(Request $request, OnlineExam $exam): void
     {
-        if ($request->user()->hasPermission('online_exams.manage') && ! $request->user()->hasRole('teacher')) {
-            return;
-        }
+        abort_unless($request->user()->can('manage', $exam), 403, 'You cannot manage this examination.');
 
-        abort_unless($request->user()->hasRole('teacher') && $exam->type === 'quiz', 403, 'Teachers can only manage quizzes.');
-        abort_unless(in_array((int) $exam->school_class_id, $this->teacherClassIds($request), true), 403);
+        if ($request->user()->hasRole('teacher')) {
+            abort_unless(in_array((int) $exam->school_class_id, $this->teacherClassIds($request), true), 403);
+        }
+    }
+
+    private function audit(Request $request, OnlineExam $exam, string $action, string $details): void
+    {
+        \App\Models\ActivityLog::record(
+            $action,
+            ($request->user()->role?->slug ?? 'user').' exam '.$exam->id.': '.$details
+        );
     }
 
     private function assertTeacherAssignment(Request $request, int $classId, int $subjectId): void

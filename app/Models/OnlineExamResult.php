@@ -34,4 +34,25 @@ class OnlineExamResult extends Model
     {
         return $this->belongsTo(OnlineExamAttempt::class, 'online_exam_attempt_id');
     }
+
+    public function grade(): string
+    {
+        $percentage = (float) $this->percentage;
+
+        return match (true) {
+            $percentage >= 90 => 'A+',
+            $percentage >= 80 => 'A',
+            $percentage >= 70 => 'B',
+            $percentage >= 60 => 'C',
+            $percentage >= 50 => 'D',
+            default => 'F',
+        };
+    }
+
+    public function passed(): bool
+    {
+        $passing = (float) ($this->exam?->passing_marks ?? 0);
+
+        return (float) $this->obtained_marks >= $passing;
+    }
 }

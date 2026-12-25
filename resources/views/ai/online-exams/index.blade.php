@@ -3,11 +3,19 @@
 @section('content')
     @unless (auth()->user()->hasRole('teacher'))
         <div class="mb-4 flex justify-end"><x-import-toolbar module="questions" /></div>
-        <div class="mb-4"><a class="erp-btn-secondary" href="{{ route('question-bank.reviews') }}">Review question banks</a></div>
+        <div class="mb-4 flex flex-wrap gap-2">
+            <a class="erp-btn-secondary" href="{{ route('question-bank.reviews') }}">Review question banks</a>
+            <a class="erp-btn-secondary" href="{{ route('online-exams.activity') }}">Examination activity logs</a>
+        </div>
     @endunless
     <form method="POST" action="{{ route('online-exams.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
         @csrf
         <input class="erp-input md:col-span-3" name="title" placeholder="Examination title" required>
+        <select class="erp-input" name="academic_session_id">
+            @foreach ($sessions as $academicSession)
+                <option value="{{ $academicSession->id }}" @selected(($session?->id) == $academicSession->id)>{{ $academicSession->name }}</option>
+            @endforeach
+        </select>
         <select class="erp-input" name="school_class_id">@foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach</select>
         <select class="erp-input" name="section_id"><option value="">All sections</option>@foreach ($sections as $section)<option value="{{ $section->id }}">{{ $section->name }}</option>@endforeach</select>
         <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>
@@ -26,6 +34,13 @@
         <input class="erp-input" type="time" name="end_time" value="23:59" required>
         <input class="erp-input" type="number" name="duration_minutes" value="30" min="5">
         <input class="erp-input" type="number" name="passing_marks" value="10">
+        <input class="erp-input" type="number" name="allowed_attempts" value="1" min="1" max="5" placeholder="Allowed attempts">
+        <input class="erp-input" type="number" name="question_count" min="1" placeholder="Question count">
+        <input class="erp-input" type="number" step="0.25" name="negative_marks" value="0" placeholder="Negative marks">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="negative_marking" value="1"> Negative marking</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="randomize_questions" value="1"> Randomize questions</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="randomize_options" value="1"> Randomize options</label>
+        <textarea class="erp-input md:col-span-3" name="description" placeholder="Examination description"></textarea>
         <textarea class="erp-input md:col-span-3" name="instructions" placeholder="Instructions for students"></textarea>
         <button class="erp-btn md:col-span-3">{{ auth()->user()->hasRole('teacher') ? 'Create draft quiz' : 'Create draft examination' }}</button>
     </form>
@@ -45,6 +60,8 @@
                     <td class="text-right">
                         <x-action-menu :actions="[
                             ['label' => 'View Details', 'url' => route('online-exams.show', $exam), 'icon' => '👁'],
+                            ['label' => 'Monitor', 'url' => route('online-exams.monitor', $exam), 'icon' => '📡'],
+                            ['label' => 'Reports', 'url' => route('online-exams.reports', $exam), 'icon' => '📊'],
                             ['label' => 'Download', 'url' => route('online-exams.pdf', $exam), 'icon' => '⬇'],
                             ['label' => 'Print', 'url' => route('online-exams.pdf', $exam), 'icon' => '🖨', 'target' => '_blank'],
                         ]" />

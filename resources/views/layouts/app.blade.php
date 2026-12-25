@@ -74,7 +74,11 @@
                     <div class="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
                 @endif
                 @if (session('generated_password'))
-                    <div class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">New student password: {{ session('generated_password') }}</div>
+                    <div class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        New student password: <span id="generated-password">{{ session('generated_password') }}</span>
+                        <button class="erp-btn-secondary ml-2" type="button" onclick="navigator.clipboard.writeText(document.getElementById('generated-password').textContent)">Copy password</button>
+                        <p class="mt-1">Share this temporary password securely with the student. It will not be shown again.</p>
+                    </div>
                 @endif
                 @if (session('error'))
                     <div class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>

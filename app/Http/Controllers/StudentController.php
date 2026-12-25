@@ -25,7 +25,7 @@ class StudentController extends Controller
     public function index(Request $request): View
     {
         $students = Student::query()
-            ->with(['schoolClass', 'section', 'parentGuardian'])
+            ->with(['schoolClass', 'section', 'parentGuardian', 'user'])
             ->withCount(['attendances', 'invoices', 'results', 'certificates', 'marks'])
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($inner) use ($search) {
@@ -93,7 +93,7 @@ class StudentController extends Controller
 
     public function show(Student $student): View
     {
-        $student->load(['schoolClass', 'section', 'parentGuardian', 'academicSession', 'documents', 'histories.schoolClass', 'histories.section', 'attendances', 'invoices', 'results.examination']);
+        $student->load(['user', 'schoolClass', 'section', 'parentGuardian', 'academicSession', 'documents', 'histories.schoolClass', 'histories.section', 'attendances', 'invoices', 'results.examination']);
 
         return view('students.show', [
             'student' => $student,
@@ -274,23 +274,44 @@ class StudentController extends Controller
         return back()->with('success', 'Document uploaded.');
     }
 
-    public function resetPassword(Student $student): RedirectResponse
+    public function resetPassword(Request $request, Student $student): RedirectResponse
     {
-        abort_unless(auth()->user()->hasPermission('students.manage') || auth()->user()->hasRole(['super_admin', 'school_admin', 'principal']), 403);
+        $admin = $request->user();
+        abort_unless($admin->hasRole(['super_admin', 'school_admin']), 403);
+        abort_unless($admin->hasRole('super_admin') || (int) $student->school_id === (int) $admin->school_id, 403);
 
         if (! $student->user_id) {
             return back()->with('error', 'This student does not have a login account yet. Create a login before resetting the password.');
         }
 
-        $password = Str::password(12);
+        $manual = $request->filled('password') || $request->input('mode') === 'manual';
+        if ($manual) {
+            $data = $request->validate([
+                'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+            ]);
+            $password = $data['password'];
+        } else {
+            $password = Str::password(12);
+        }
+
         $user = $student->user;
         $user->password = $password;
+        $user->remember_token = Str::random(60);
         $user->save();
-        ActivityLog::record('student.password_reset', 'Reset login password for student '.$student->id);
 
-        return back()
-            ->with('success', 'A new password was generated for this student login. Copy it now and share it securely. It will not be shown again.')
-            ->with('generated_password', $password);
+        if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        ActivityLog::record('student.password_reset', 'Reset login password for student '.$student->id.' by admin '.$admin->id);
+
+        $response = back()->with('success', 'The student password was reset. Share the new password securely. The previous password cannot be displayed.');
+
+        if (! $manual) {
+            $response->with('generated_password', $password);
+        }
+
+        return $response;
     }
 
     private function validated(Request $request, ?int $studentId = null): array

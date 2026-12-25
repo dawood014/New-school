@@ -67,6 +67,19 @@ class PortalController extends Controller
         return view('portal.results', compact('results', 'students', 'onlineResults'));
     }
 
+    public function onlineResultPdf(OnlineExamResult $onlineExamResult): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizePortal(['student', 'parent']);
+        $students = $this->relatedStudents();
+        abort_unless($students->contains('id', $onlineExamResult->student_id), 403);
+        abort_unless($onlineExamResult->status === 'published', 404);
+
+        $onlineExamResult->load(['student', 'exam.subject', 'exam.schoolClass']);
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('portal.online-result-pdf', ['result' => $onlineExamResult])
+            ->download('online-result-'.$onlineExamResult->id.'.pdf');
+    }
+
     public function fees(): View
     {
         $this->authorizePortal(['student', 'parent']);

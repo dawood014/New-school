@@ -13,8 +13,8 @@ class QuestionBank extends Model
     use BelongsToSchool;
 
     protected $fillable = [
-        'created_by', 'school_class_id', 'subject_id', 'chapter', 'topic', 'type', 'difficulty',
-        'marks', 'question_text', 'correct_answer', 'explanation', 'marking_criteria', 'language', 'status', 'source',
+        'created_by', 'school_class_id', 'section_id', 'subject_id', 'chapter', 'topic', 'type', 'difficulty',
+        'marks', 'negative_marks', 'question_text', 'correct_answer', 'explanation', 'marking_criteria', 'language', 'status', 'source',
         'submitted_at', 'reviewed_at', 'reviewed_by', 'review_remarks',
     ];
 
@@ -49,6 +49,11 @@ class QuestionBank extends Model
     public function schoolClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class);
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(Section::class);
     }
 
     public function subject(): BelongsTo
