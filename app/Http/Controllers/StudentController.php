@@ -26,6 +26,7 @@ class StudentController extends Controller
     {
         $students = Student::query()
             ->with(['schoolClass', 'section', 'parentGuardian'])
+            ->withCount(['attendances', 'invoices', 'results', 'certificates', 'marks'])
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('first_name', 'like', "%{$search}%")
@@ -127,7 +128,53 @@ class StudentController extends Controller
 
     public function destroy(Student $student): RedirectResponse
     {
-        return back()->with('error', 'Student records cannot be deleted directly. Use archive instead.');
+        abort_unless(auth()->user()->hasRole(['super_admin', 'school_admin']), 403);
+        $this->assertSameSchool($student);
+
+        $related = [
+            'attendance' => $student->attendances()->count(),
+            'fees' => $student->invoices()->count(),
+            'marks' => $student->marks()->count(),
+            'results' => $student->results()->count(),
+            'certificates' => $student->certificates()->count(),
+        ];
+
+        DB::transaction(function () use ($student, $related) {
+            StudentHistory::query()->create([
+                'student_id' => $student->id,
+                'academic_session_id' => $student->academic_session_id,
+                'school_class_id' => $student->school_class_id,
+                'section_id' => $student->section_id,
+                'action' => 'deleted',
+                'notes' => 'Soft deleted. Related attendance '.$related['attendance']
+                    .', fees '.$related['fees']
+                    .', examination marks '.$related['marks']
+                    .', results '.$related['results']
+                    .', certificates '.$related['certificates'].' were retained.',
+                'performed_by' => auth()->id(),
+            ]);
+
+            if ($student->user) {
+                $student->user->update(['status' => 'inactive']);
+            }
+
+            $student->update(['status' => 'withdrawn']);
+            $student->delete();
+        });
+
+        ActivityLog::record('student.deleted', 'Deleted student '.$student->fullName().' and retained related academic records.');
+
+        return redirect()->route('students.index')->with('success', 'Student deleted. Attendance, fee, examination, result, and certificate history were retained, and the login account was disabled.');
+    }
+
+    private function assertSameSchool(Student $student): void
+    {
+        $user = auth()->user();
+        if ($user->hasRole('super_admin') || ! $user->school_id) {
+            return;
+        }
+
+        abort_unless((int) $student->school_id === (int) $user->school_id, 403);
     }
 
     public function archive(Request $request, Student $student): RedirectResponse

@@ -91,7 +91,35 @@ class ParentGuardianController extends Controller
 
     public function destroy(ParentGuardian $parent): RedirectResponse
     {
-        return back()->with('error', 'Parent records cannot be deleted directly. Use archive instead.');
+        abort_unless(auth()->user()->hasRole(['super_admin', 'school_admin']), 403);
+        $this->assertSameSchool($parent);
+
+        $linked = $parent->students()->count();
+
+        DB::transaction(function () use ($parent) {
+            $parent->students()->update(['parent_guardian_id' => null]);
+
+            if ($parent->user) {
+                $parent->user->update(['status' => 'inactive']);
+            }
+
+            $parent->update(['status' => 'inactive']);
+            $parent->delete();
+        });
+
+        \App\Models\ActivityLog::record('parent.deleted', 'Deleted parent '.$parent->fullName().'. '.$linked.' linked student record(s) were preserved.');
+
+        return redirect()->route('parents.index')->with('success', 'Parent deleted. Linked student records were preserved and the parent login was disabled.');
+    }
+
+    private function assertSameSchool(ParentGuardian $parent): void
+    {
+        $user = auth()->user();
+        if ($user->hasRole('super_admin') || ! $user->school_id) {
+            return;
+        }
+
+        abort_unless((int) $parent->school_id === (int) $user->school_id, 403);
     }
 
     public function archive(Request $request, ParentGuardian $parent): RedirectResponse

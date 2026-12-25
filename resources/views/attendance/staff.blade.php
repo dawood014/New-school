@@ -6,7 +6,7 @@
         @csrf
         <input type="hidden" name="attendance_date" value="{{ $date }}">
         <table class="erp-table">
-            <thead><tr><th>Teacher</th><th>Employee ID</th><th>Status</th><th>Remarks</th></tr></thead>
+            <thead><tr><th>Teacher</th><th>Employee ID</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Remarks</th></tr></thead>
             <tbody>
             @forelse ($teachers as $teacher)
                 @php $row = $existing->get($teacher->id); @endphp
@@ -20,10 +20,12 @@
                             @endforeach
                         </select>
                     </td>
+                    <td><input class="erp-input" type="time" name="records[{{ $teacher->id }}][check_in]" value="{{ $row?->check_in ? substr((string) $row->check_in, 0, 5) : '' }}"></td>
+                    <td><input class="erp-input" type="time" name="records[{{ $teacher->id }}][check_out]" value="{{ $row?->check_out ? substr((string) $row->check_out, 0, 5) : '' }}"></td>
                     <td><input class="erp-input" name="records[{{ $teacher->id }}][remarks]" value="{{ $row?->remarks ?? '' }}"></td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="py-8 text-center text-slate-500">No active teachers found.</td></tr>
+                <tr><td colspan="6" class="py-8 text-center text-slate-500">No active teachers found.</td></tr>
             @endforelse
             </tbody>
         </table>

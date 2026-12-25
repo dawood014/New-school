@@ -46,6 +46,7 @@
                             ['label' => 'View Related Information', 'url' => route('parents.show', $parent).'#related', 'icon' => 'ℹ'],
                             ['label' => 'Print', 'url' => route('parents.print', $parent), 'icon' => '🖨', 'target' => '_blank'],
                             ['label' => 'Archive', 'url' => route('parents.archive', $parent), 'method' => 'POST', 'icon' => '📦', 'permission' => 'parents.manage', 'danger' => true, 'confirm' => 'Archive this parent? Linked student records will be preserved.', 'prompt' => 'Enter the archive reason', 'prompt_name' => 'notes'],
+                            ['label' => 'Delete', 'url' => route('parents.destroy', $parent), 'method' => 'DELETE', 'icon' => '🗑', 'show' => auth()->user()->hasRole(['super_admin', 'school_admin']), 'danger' => true, 'confirm' => 'Delete '.$parent->fullName().'? '.$parent->students_count.' linked student record(s) will be kept and unlinked. The parent login will be disabled.'],
                         ]" />
                     </td>
                 </tr>

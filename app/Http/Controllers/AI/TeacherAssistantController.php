@@ -17,12 +17,30 @@ class TeacherAssistantController extends Controller
 {
     public function index(OpenAIService $openai): View
     {
+        $user = request()->user();
+
+        $classes = SchoolClass::query()->orderBy('numeric_order');
+        $subjects = Subject::query()->orderBy('name');
+        if ($user->hasRole('teacher') && $user->teacher) {
+            $classIds = $this->teacherClassIds($user);
+            $subjectIds = $this->teacherSubjectIds($user);
+            $classes->whereIn('id', $classIds ?: [0]);
+            if ($subjectIds !== []) {
+                $subjects->whereIn('id', $subjectIds);
+            }
+        }
+
         return view('ai.teacher', [
             'configured' => $openai->isConfigured(),
-            'classes' => SchoolClass::query()->orderBy('numeric_order')->get(),
-            'subjects' => Subject::query()->orderBy('name')->get(),
+            'classes' => $classes->get(),
+            'subjects' => $subjects->get(),
             'plans' => LessonPlan::query()->with(['schoolClass', 'subject'])->latest()->limit(10)->get(),
-            'questions' => QuestionBank::query()->with(['options', 'subject', 'schoolClass'])->latest()->paginate(15),
+            'questions' => QuestionBank::query()
+                ->with(['options', 'subject', 'schoolClass', 'reviews.reviewer'])
+                ->when($user->hasRole('teacher'), fn ($query) => $query->where('created_by', $user->id))
+                ->latest()
+                ->paginate(15),
+            'canReview' => ! $user->hasRole('teacher') && $user->hasPermission('online_exams.manage'),
         ]);
     }
 
@@ -34,6 +52,8 @@ class TeacherAssistantController extends Controller
             'topic' => ['required', 'string', 'max:180'],
             'duration_minutes' => ['required', 'integer', 'min:10', 'max:180'],
         ]);
+
+        $this->assertTeacherAssignment($request, (int) $data['school_class_id'], (int) $data['subject_id']);
 
         try {
             $assistant->generateLessonPlan($data);
@@ -63,6 +83,8 @@ class TeacherAssistantController extends Controller
             'count' => ['required', 'integer', 'min:1', 'max:20'],
             'purpose' => ['nullable', 'in:quiz,homework,mcq,exam_paper,question'],
         ]);
+
+        $this->assertTeacherAssignment($request, (int) $data['school_class_id'], (int) $data['subject_id']);
 
         if (($data['purpose'] ?? '') === 'quiz') {
             $data['type'] = 'mcq';
@@ -102,8 +124,10 @@ class TeacherAssistantController extends Controller
             'correct_option' => ['nullable', 'in:A,B,C,D'],
         ]);
 
-        if ($data['type'] === 'mcq' && (blank($data['option_a'] ?? null) || blank($data['correct_option'] ?? null))) {
-            return back()->with('error', 'MCQ questions need options and a correct answer.')->withInput();
+        $this->assertTeacherAssignment($request, (int) $data['school_class_id'], (int) $data['subject_id']);
+
+        if ($data['type'] === 'mcq' && (blank($data['option_a'] ?? null) || blank($data['option_b'] ?? null) || blank($data['option_c'] ?? null) || blank($data['option_d'] ?? null) || blank($data['correct_option'] ?? null))) {
+            return back()->with('error', 'MCQ questions need Options A, B, C, D and a correct answer.')->withInput();
         }
         if ($data['type'] === 'true_false') {
             $data['correct_answer'] = $data['true_false_answer'] ?? $data['correct_answer'] ?? null;
@@ -155,6 +179,11 @@ class TeacherAssistantController extends Controller
 
     public function destroyQuestion(QuestionBank $question): RedirectResponse
     {
+        if (auth()->user()->hasRole('teacher')) {
+            abort_unless((int) $question->created_by === (int) auth()->id(), 403);
+            abort_if($question->status === 'approved', 403, 'Approved questions can only be removed by the Examination Controller.');
+        }
+
         $question->options()->delete();
         $question->delete();
 
@@ -163,9 +192,51 @@ class TeacherAssistantController extends Controller
 
     public function approveQuestion(QuestionBank $question): RedirectResponse
     {
-        $question->update(['status' => 'approved']);
+        abort_if(auth()->user()->hasRole('teacher'), 403, 'Teachers cannot approve their own question banks.');
+        abort_unless(auth()->user()->hasPermission('online_exams.manage'), 403);
 
-        return back()->with('success', 'Question approved.');
+        return app(\App\Http\Controllers\QuestionBankReviewController::class)->approve(request(), $question);
+    }
+
+    public function submitQuestions(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'question_ids' => ['required', 'array', 'min:1'],
+            'question_ids.*' => ['integer', 'exists:question_banks,id'],
+        ]);
+
+        $questions = QuestionBank::query()
+            ->whereIn('id', $data['question_ids'])
+            ->when($request->user()->hasRole('teacher'), fn ($query) => $query->where('created_by', $request->user()->id))
+            ->whereIn('status', ['draft', 'rejected'])
+            ->get();
+
+        abort_if($questions->isEmpty(), 422, 'Select draft or rejected questions from your question bank.');
+
+        foreach ($questions as $question) {
+            if (! $question->school_class_id || ! $question->subject_id) {
+                return back()->with('error', 'Each submitted question needs a class and subject.');
+            }
+            if ($question->type === 'mcq' && $question->options()->count() < 4) {
+                return back()->with('error', 'MCQ questions need Options A, B, C, and D before submission.');
+            }
+
+            $question->update([
+                'status' => 'submitted',
+                'submitted_at' => now(),
+                'review_remarks' => null,
+            ]);
+
+            \App\Models\QuestionBankReview::query()->create([
+                'question_bank_id' => $question->id,
+                'submitted_by' => $request->user()->id,
+                'submitted_at' => now(),
+                'status' => 'submitted',
+                'remarks' => 'Submitted to the Examination Controller.',
+            ]);
+        }
+
+        return back()->with('success', $questions->count().' question(s) submitted to the Examination Controller.');
     }
 
     public function updateQuestion(Request $request, QuestionBank $question): RedirectResponse
@@ -175,8 +246,56 @@ class TeacherAssistantController extends Controller
             'correct_answer' => ['nullable', 'string'],
             'explanation' => ['nullable', 'string'],
         ]);
+        if (auth()->user()->hasRole('teacher')) {
+            abort_unless((int) $question->created_by === (int) auth()->id(), 403);
+            abort_if(in_array($question->status, ['submitted', 'approved'], true), 403, 'Submitted or approved questions cannot be edited.');
+        }
+
         $question->update($data);
 
         return back()->with('success', 'Question updated.');
+    }
+
+    private function assertTeacherAssignment(Request $request, int $classId, int $subjectId): void
+    {
+        $user = $request->user();
+        if (! $user->hasRole('teacher') || ! $user->teacher) {
+            return;
+        }
+
+        abort_unless(in_array($classId, $this->teacherClassIds($user), true), 403);
+
+        $subjectIds = $this->teacherSubjectIds($user);
+        if ($subjectIds !== []) {
+            abort_unless(in_array($subjectId, $subjectIds, true), 403, 'Teachers can only use their assigned subjects.');
+        }
+    }
+
+    private function teacherClassIds($user): array
+    {
+        $teacher = $user->teacher;
+        if (! $teacher) {
+            return [];
+        }
+
+        $classIds = $teacher->classSections()->pluck('school_class_id');
+        $taught = \Illuminate\Support\Facades\DB::table('class_subject')->where('teacher_id', $teacher->id)->pluck('school_class_id');
+
+        return $classIds->merge($taught)->unique()->map(fn ($id) => (int) $id)->all();
+    }
+
+    private function teacherSubjectIds($user): array
+    {
+        $teacher = $user->teacher;
+        if (! $teacher) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('class_subject')
+            ->where('teacher_id', $teacher->id)
+            ->pluck('subject_id')
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

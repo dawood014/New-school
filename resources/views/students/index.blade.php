@@ -54,6 +54,7 @@
                             ['label' => 'View Related Information', 'url' => route('students.show', $student).'#related', 'icon' => 'ℹ'],
                             ['label' => 'Print', 'url' => route('students.print', $student), 'icon' => '🖨', 'target' => '_blank'],
                             ['label' => 'Archive', 'url' => route('students.archive', $student), 'method' => 'POST', 'icon' => '📦', 'permission' => 'students.manage', 'danger' => true, 'confirm' => 'Archive this student? Academic and fee history will be preserved.', 'prompt' => 'Enter the archive reason', 'prompt_name' => 'notes'],
+                            ['label' => 'Delete', 'url' => route('students.destroy', $student), 'method' => 'DELETE', 'icon' => '🗑', 'show' => auth()->user()->hasRole(['super_admin', 'school_admin']), 'danger' => true, 'confirm' => 'Delete '.$student->fullName().'? Attendance ('.$student->attendances_count.'), fees ('.$student->invoices_count.'), examination marks ('.$student->marks_count.'), results ('.$student->results_count.'), and certificates ('.$student->certificates_count.') will be retained. The student login will be disabled. This cannot be undone from the student list.'],
                         ]" />
                     </td>
                 </tr>

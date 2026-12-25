@@ -42,6 +42,7 @@ class PermissionSeeder extends Seeder
             ['ai.teacher', 'Use teacher assistant', 'teaching'],
             ['ai.settings', 'Manage advanced settings', 'settings'],
             ['online_exams.manage', 'Manage online examinations', 'exams'],
+            ['online_exams.quiz', 'Create and manage class quizzes', 'exams'],
             ['online_exams.take', 'Attempt online examinations', 'exams'],
             ['imports.manage', 'Import records from Excel or CSV', 'imports'],
             ['imports.history', 'View import history', 'imports'],

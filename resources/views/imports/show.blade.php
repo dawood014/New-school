@@ -15,6 +15,9 @@
         <div class="erp-card p-4"><p class="text-sm text-slate-500">Failed</p><p class="font-semibold">{{ $batch->failed_rows }}</p></div>
         <div class="erp-card p-4"><p class="text-sm text-slate-500">Status</p><p class="font-semibold">{{ ucfirst($batch->status) }}</p></div>
     </div>
+    @if (in_array($batch->module, ['questions', 'question_bank'], true))
+        <p class="mb-4 text-sm text-slate-600">Import summary: {{ $batch->successful_rows }} question(s) imported successfully and {{ $batch->failed_rows }} row(s) failed. MCQ options are stored with each successful question.</p>
+    @endif
     <div class="mb-4"><a class="erp-btn-secondary" href="{{ route('imports.errors', $batch) }}">Download Error Report</a></div>
     <div class="erp-card overflow-hidden">
         <table class="erp-table">

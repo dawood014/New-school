@@ -36,6 +36,9 @@
             @if (auth()->user()->hasPermission('exams.manage'))
                 <a href="{{ route('exams.index') }}" class="erp-card erp-stat p-5"><p class="text-sm text-slate-500">Exam Results</p><p class="mt-2 text-3xl font-semibold">{{ $stats['results'] }}</p></a>
             @endif
+            @if (auth()->user()->hasRole('super_admin'))
+                <a href="{{ route('reports.teacher-attendance') }}" class="erp-card erp-stat p-5"><p class="text-sm text-slate-500">Teacher Attendance Report</p><p class="mt-2 text-lg font-semibold">Open complete report</p></a>
+            @endif
             @if (! empty($finance))
                 <a href="{{ route('accounting.reports') }}" class="erp-card erp-stat p-5"><p class="text-sm text-slate-500">Profit</p><p class="mt-2 text-3xl font-semibold">{{ number_format($finance['profit'], 2) }}</p></a>
                 <a href="{{ route('accounting.reports') }}" class="erp-card erp-stat p-5"><p class="text-sm text-slate-500">Loss</p><p class="mt-2 text-3xl font-semibold">{{ number_format($finance['loss'], 2) }}</p></a>

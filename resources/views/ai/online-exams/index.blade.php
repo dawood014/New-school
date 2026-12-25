@@ -1,7 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Online Examinations')
+@section('title', auth()->user()->hasRole('teacher') ? 'Quizzes' : 'Online Examinations')
 @section('content')
-    <div class="mb-4 flex justify-end"><x-import-toolbar module="questions" /></div>
+    @unless (auth()->user()->hasRole('teacher'))
+        <div class="mb-4 flex justify-end"><x-import-toolbar module="questions" /></div>
+        <div class="mb-4"><a class="erp-btn-secondary" href="{{ route('question-bank.reviews') }}">Review question banks</a></div>
+    @endunless
     <form method="POST" action="{{ route('online-exams.store') }}" class="erp-card mb-6 grid gap-3 p-5 md:grid-cols-3">
         @csrf
         <input class="erp-input md:col-span-3" name="title" placeholder="Examination title" required>
@@ -10,14 +13,21 @@
         <select class="erp-input" name="subject_id">@foreach ($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>
         <input class="erp-input" name="chapters" placeholder="Chapters">
         <input class="erp-input" name="topics" placeholder="Topics">
-        <select class="erp-input" name="type"><option value="quiz">Quiz</option><option value="midterm">Midterm</option><option value="final">Final</option><option value="practice">Practice</option></select>
+        <select class="erp-input" name="type">
+            <option value="quiz">Quiz</option>
+            @unless (auth()->user()->hasRole('teacher'))
+                <option value="midterm">Midterm</option>
+                <option value="final">Final</option>
+                <option value="practice">Practice</option>
+            @endunless
+        </select>
         <input class="erp-input" type="date" name="exam_date" value="{{ now()->toDateString() }}" required>
         <input class="erp-input" type="time" name="start_time" value="00:00" required>
         <input class="erp-input" type="time" name="end_time" value="23:59" required>
         <input class="erp-input" type="number" name="duration_minutes" value="30" min="5">
         <input class="erp-input" type="number" name="passing_marks" value="10">
         <textarea class="erp-input md:col-span-3" name="instructions" placeholder="Instructions for students"></textarea>
-        <button class="erp-btn md:col-span-3">Create draft examination</button>
+        <button class="erp-btn md:col-span-3">{{ auth()->user()->hasRole('teacher') ? 'Create draft quiz' : 'Create draft examination' }}</button>
     </form>
 
     <div class="erp-card overflow-hidden">

@@ -77,6 +77,16 @@ class Student extends Model
         return $this->hasMany(ExamResult::class);
     }
 
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(IssuedCertificate::class);
+    }
+
+    public function marks(): HasMany
+    {
+        return $this->hasMany(Mark::class);
+    }
+
     public function fullName(): string
     {
         return trim($this->first_name.' '.$this->last_name);

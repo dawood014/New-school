@@ -38,6 +38,8 @@ class StaffAttendanceController extends Controller
             'attendance_date' => ['required', 'date'],
             'records' => ['required', 'array'],
             'records.*.status' => ['required', 'in:present,absent,late,leave'],
+            'records.*.check_in' => ['nullable', 'date_format:H:i'],
+            'records.*.check_out' => ['nullable', 'date_format:H:i'],
             'records.*.remarks' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -49,6 +51,8 @@ class StaffAttendanceController extends Controller
                 ],
                 [
                     'status' => $record['status'],
+                    'check_in' => $record['check_in'] ?? null,
+                    'check_out' => $record['check_out'] ?? null,
                     'remarks' => $record['remarks'] ?? null,
                     'marked_by' => auth()->id(),
                 ]

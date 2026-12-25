@@ -13,11 +13,20 @@ class AnalyticsController extends Controller
     public function index(Request $request, StudentAnalysisService $analysis): View
     {
         $students = $this->visibleStudents($request);
-        $student = $request->student_id
-            ? $students->firstWhere('id', (int) $request->student_id)
-            : $students->first();
 
-        abort_if($request->student_id && ! $student, 403);
+        if ($request->user()->hasRole('student')) {
+            abort_unless($request->user()->student, 403);
+            if ($request->filled('student_id') && (int) $request->student_id !== (int) $request->user()->student->id) {
+                abort(403);
+            }
+            $student = $students->first();
+        } else {
+            $student = $request->student_id
+                ? $students->firstWhere('id', (int) $request->student_id)
+                : $students->first();
+
+            abort_if($request->student_id && ! $student, 403);
+        }
 
         $canSeeSupport = $request->user()->hasPermission('students.view')
             && ! $request->user()->hasRole(['student', 'parent']);
@@ -34,12 +43,16 @@ class AnalyticsController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole('student') && $user->student) {
-            return collect([$user->student]);
+        if ($user->hasRole('student')) {
+            abort_unless($user->student, 403);
+
+            return collect([$user->student()->with(['schoolClass', 'section'])->first()]);
         }
 
-        if ($user->hasRole('parent') && $user->parentGuardian) {
-            return $user->parentGuardian->students;
+        if ($user->hasRole('parent')) {
+            abort_unless($user->parentGuardian, 403);
+
+            return $user->parentGuardian->students()->with(['schoolClass', 'section'])->orderBy('first_name')->get();
         }
 
         if ($user->hasRole('teacher') && $user->teacher) {

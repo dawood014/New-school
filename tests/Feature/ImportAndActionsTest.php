@@ -22,9 +22,12 @@ class ImportAndActionsTest extends TestCase
         $this->seed();
     }
 
-    public function test_student_listing_shows_action_menu_without_delete(): void
+    public function test_student_listing_shows_action_menu_with_delete_for_admin(): void
     {
         $admin = User::query()->where('email', 'admin@schoolerp.local')->first();
+        $teacher = User::query()->where('email', 'teacher@schoolerp.local')->first();
+
+        $student = Student::query()->where('admission_no', 'ADM-2026-001')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/students')
@@ -32,20 +35,35 @@ class ImportAndActionsTest extends TestCase
             ->assertSee('Actions')
             ->assertSee('View Academic History')
             ->assertSee('Archive')
-            ->assertDontSee('>Delete<', false);
+            ->assertSee('Delete '.$student->fullName(), false);
+
+        $this->actingAs($teacher)
+            ->get('/students')
+            ->assertOk()
+            ->assertDontSee('Delete '.$student->fullName(), false);
     }
 
-    public function test_student_and_parent_records_cannot_be_deleted_directly(): void
+    public function test_authorized_admin_can_soft_delete_student_and_parent_without_removing_history(): void
     {
         $admin = User::query()->where('email', 'admin@schoolerp.local')->first();
+        $teacher = User::query()->where('email', 'teacher@schoolerp.local')->first();
         $student = Student::query()->where('admission_no', 'ADM-2026-001')->first();
         $parent = ParentGuardian::query()->first();
+        $linkedStudentId = Student::query()->where('admission_no', 'ADM-2026-002')->value('id');
 
-        $this->actingAs($admin)->delete('/students/'.$student->id)->assertRedirect();
-        $this->assertDatabaseHas('students', ['id' => $student->id, 'deleted_at' => null]);
+        $this->actingAs($teacher)->delete('/students/'.$student->id)->assertForbidden();
+        $this->actingAs($teacher)->delete('/parents/'.$parent->id)->assertForbidden();
 
-        $this->actingAs($admin)->delete('/parents/'.$parent->id)->assertRedirect();
-        $this->assertDatabaseHas('parent_guardians', ['id' => $parent->id, 'deleted_at' => null]);
+        $this->actingAs($admin)->delete('/students/'.$student->id)->assertRedirect(route('students.index'));
+        $this->assertSoftDeleted('students', ['id' => $student->id]);
+        $this->assertDatabaseHas('student_histories', ['student_id' => $student->id, 'action' => 'deleted']);
+
+        $this->actingAs($admin)->delete('/parents/'.$parent->id)->assertRedirect(route('parents.index'));
+        $this->assertSoftDeleted('parent_guardians', ['id' => $parent->id]);
+        if ($linkedStudentId) {
+            $this->assertDatabaseHas('students', ['id' => $linkedStudentId, 'deleted_at' => null]);
+            $this->assertDatabaseHas('students', ['id' => $linkedStudentId, 'parent_guardian_id' => null]);
+        }
     }
 
     public function test_student_can_be_archived_with_history(): void

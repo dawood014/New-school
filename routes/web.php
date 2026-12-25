@@ -23,6 +23,7 @@ use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ParentGuardianController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\QuestionBankReviewController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\SupportTicketController;
@@ -368,6 +369,11 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::get('/reports/exams', [ReportController::class, 'exams'])->name('reports.exams');
         Route::get('/reports/students/export', [ReportController::class, 'exportStudents'])->name('reports.students.export');
     });
+    Route::middleware('permission:attendance.manage')->group(function () {
+        Route::get('/reports/teacher-attendance', [ReportController::class, 'teacherAttendance'])->name('reports.teacher-attendance');
+        Route::get('/reports/teacher-attendance/export', [ReportController::class, 'exportTeacherAttendance'])->name('reports.teacher-attendance.export');
+        Route::get('/reports/teacher-attendance/pdf', [ReportController::class, 'teacherAttendancePdf'])->name('reports.teacher-attendance.pdf');
+    });
 
     Route::middleware('permission:users.manage')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -439,10 +445,17 @@ Route::middleware(['auth', 'subscription'])->group(function () {
         Route::post('/ai/teacher/questions/manual', [TeacherAssistantController::class, 'storeQuestion'])->name('ai.teacher.questions.manual');
         Route::put('/ai/teacher/questions/{question}', [TeacherAssistantController::class, 'updateQuestion'])->name('ai.teacher.questions.update');
         Route::post('/ai/teacher/questions/{question}/approve', [TeacherAssistantController::class, 'approveQuestion'])->name('ai.teacher.questions.approve');
+        Route::post('/ai/teacher/questions/submit', [TeacherAssistantController::class, 'submitQuestions'])->name('ai.teacher.questions.submit');
         Route::delete('/ai/teacher/questions/{question}', [TeacherAssistantController::class, 'destroyQuestion'])->name('ai.teacher.questions.destroy');
     });
 
     Route::middleware('permission:online_exams.manage')->group(function () {
+        Route::get('/question-bank/reviews', [QuestionBankReviewController::class, 'index'])->name('question-bank.reviews');
+        Route::post('/question-bank/{question}/approve', [QuestionBankReviewController::class, 'approve'])->name('question-bank.approve');
+        Route::post('/question-bank/{question}/reject', [QuestionBankReviewController::class, 'reject'])->name('question-bank.reject');
+    });
+
+    Route::middleware('permission:online_exams.manage|online_exams.quiz')->group(function () {
         Route::get('/online-exams', [OnlineExamController::class, 'index'])->name('online-exams.index');
         Route::post('/online-exams', [OnlineExamController::class, 'store'])->name('online-exams.store');
         Route::get('/online-exams/csv-template', [OnlineExamController::class, 'csvTemplate'])->name('online-exams.csv-template');

@@ -11,7 +11,7 @@ class StaffAttendance extends Model
 {
     use BelongsToSchool;
 
-    protected $fillable = ['teacher_id', 'attendance_date', 'status', 'remarks', 'marked_by'];
+    protected $fillable = ['teacher_id', 'attendance_date', 'status', 'check_in', 'check_out', 'remarks', 'marked_by'];
 
     protected function casts(): array
     {

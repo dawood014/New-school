@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\ExamResult;
 use App\Models\FeeInvoice;
+use App\Models\HrDepartment;
 use App\Models\SchoolClass;
+use App\Models\StaffAttendance;
 use App\Models\Student;
 use App\Models\Teacher;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -86,6 +90,53 @@ class ReportController extends Controller
         ]);
     }
 
+    public function teacherAttendance(Request $request): View
+    {
+        $this->authorizeTeacherAttendanceReport($request);
+        $filters = $this->teacherAttendanceFilters($request);
+        $query = $this->teacherAttendanceQuery($filters);
+
+        return view('reports.teacher-attendance', [
+            'rows' => (clone $query)->paginate(25)->withQueryString(),
+            'summary' => $this->teacherAttendanceSummary($filters, clone $query),
+            'teachers' => Teacher::query()->where('status', 'active')->orderBy('first_name')->get(),
+            'departments' => HrDepartment::query()->orderBy('name')->get(),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function exportTeacherAttendance(Request $request): StreamedResponse
+    {
+        $this->authorizeTeacherAttendanceReport($request);
+        $rows = $this->teacherAttendanceQuery($this->teacherAttendanceFilters($request))->get();
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Teacher', 'Employee ID', 'Department', 'Date', 'Status', 'Check-in', 'Check-out', 'Remarks']);
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row->teacher?->fullName(),
+                    $row->teacher?->employee_id,
+                    $row->teacher?->hrEmployee?->department?->name,
+                    optional($row->attendance_date)->format('Y-m-d'),
+                    $row->status,
+                    $row->check_in ? substr((string) $row->check_in, 0, 5) : '',
+                    $row->check_out ? substr((string) $row->check_out, 0, 5) : '',
+                    $row->remarks,
+                ]);
+            }
+            fclose($handle);
+        }, 'teacher-attendance-report.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function teacherAttendancePdf(Request $request): Response
+    {
+        $this->authorizeTeacherAttendanceReport($request);
+        $rows = $this->teacherAttendanceQuery($this->teacherAttendanceFilters($request))->get();
+
+        return Pdf::loadView('reports.teacher-attendance-pdf', compact('rows'))->download('teacher-attendance-report.pdf');
+    }
+
     public function exportStudents(): StreamedResponse
     {
         $students = Student::query()->with(['schoolClass', 'section'])->orderBy('admission_no')->get();
@@ -104,5 +155,67 @@ class ReportController extends Controller
             }
             fclose($handle);
         }, 'students-report.csv');
+    }
+
+    private function authorizeTeacherAttendanceReport(Request $request): void
+    {
+        abort_if($request->user()->hasRole('teacher'), 403, 'Teachers can only view their own attendance from My Attendance.');
+        abort_unless($request->user()->hasRole(['super_admin', 'school_admin', 'principal']), 403);
+    }
+
+    private function teacherAttendanceFilters(Request $request): array
+    {
+        return [
+            'date' => $request->input('date'),
+            'from' => $request->input('from'),
+            'to' => $request->input('to'),
+            'teacher_id' => $request->input('teacher_id'),
+            'department_id' => $request->input('department_id'),
+            'status' => $request->input('status'),
+            'search' => $request->input('search'),
+        ];
+    }
+
+    private function teacherAttendanceQuery(array $filters)
+    {
+        return StaffAttendance::query()
+            ->with(['teacher.hrEmployee.department'])
+            ->when($filters['date'], fn ($query, $date) => $query->whereDate('attendance_date', $date))
+            ->when($filters['from'], fn ($query, $from) => $query->whereDate('attendance_date', '>=', $from))
+            ->when($filters['to'], fn ($query, $to) => $query->whereDate('attendance_date', '<=', $to))
+            ->when($filters['teacher_id'], fn ($query, $id) => $query->where('teacher_id', $id))
+            ->when($filters['status'], fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['department_id'], function ($query, $departmentId) {
+                $query->whereHas('teacher.hrEmployee', fn ($employee) => $employee->where('hr_department_id', $departmentId));
+            })
+            ->when($filters['search'], function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('remarks', 'like', "%{$search}%")
+                        ->orWhereHas('teacher', function ($teacher) use ($search) {
+                            $teacher->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('last_name', 'like', "%{$search}%")
+                                ->orWhere('employee_id', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->orderByDesc('attendance_date')
+            ->orderBy('teacher_id');
+    }
+
+    private function teacherAttendanceSummary(array $filters, $query): array
+    {
+        $teacherQuery = Teacher::query()->where('status', 'active')
+            ->when($filters['teacher_id'], fn ($builder, $id) => $builder->where('id', $id))
+            ->when($filters['department_id'], function ($builder, $departmentId) {
+                $builder->whereHas('hrEmployee', fn ($employee) => $employee->where('hr_department_id', $departmentId));
+            });
+
+        return [
+            'teachers' => $teacherQuery->count(),
+            'present' => (clone $query)->where('status', 'present')->count(),
+            'absent' => (clone $query)->where('status', 'absent')->count(),
+            'late' => (clone $query)->where('status', 'late')->count(),
+            'leave' => (clone $query)->where('status', 'leave')->count(),
+        ];
     }
 }

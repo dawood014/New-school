@@ -5,7 +5,9 @@
         @if ($exam->status === 'draft')
             <form method="POST" action="{{ route('online-exams.publish', $exam) }}">@csrf<button class="erp-btn">Publish examination</button></form>
         @endif
-        <form method="POST" action="{{ route('online-exams.results.publish', $exam) }}">@csrf<button class="erp-btn-secondary">Publish results</button></form>
+        @if (! auth()->user()->hasRole('teacher') || $exam->type === 'quiz')
+            <form method="POST" action="{{ route('online-exams.results.publish', $exam) }}">@csrf<button class="erp-btn-secondary">Publish results</button></form>
+        @endif
         <a class="erp-btn-secondary" href="{{ route('online-exams.pdf', $exam) }}">Download report</a>
     </div>
 
@@ -61,7 +63,7 @@
             @csrf
             <h3 class="md:col-span-2 font-semibold">Upload MCQ / question CSV template</h3>
             <a class="erp-btn-secondary" href="{{ route('online-exams.csv-template') }}">Download CSV template</a>
-            <input class="erp-input" type="file" name="file" accept=".csv,text/csv" required>
+            <input class="erp-input" type="file" name="file" accept=".csv,.txt,.xlsx,.xls,text/csv" required>
             <button class="erp-btn md:col-span-2">Import CSV questions</button>
         </form>
 
@@ -70,7 +72,19 @@
             <h3 class="font-semibold">Import approved question bank items</h3>
             <div class="mt-3 space-y-2">
                 @forelse ($bank as $question)
-                    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="question_ids[]" value="{{ $question->id }}"> {{ $question->question_text }}</label>
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="question_ids[]" value="{{ $question->id }}">
+                        <span>
+                            {{ $question->question_text }}
+                            @if ($question->options->isNotEmpty())
+                                <span class="mt-1 block text-slate-500">
+                                    @foreach ($question->options as $option)
+                                        {{ $option->label }}. {{ $option->option_text }}@if (! $loop->last); @endif
+                                    @endforeach
+                                </span>
+                            @endif
+                        </span>
+                    </label>
                 @empty
                     <p class="text-sm text-slate-500">No approved questions for this class and subject.</p>
                 @endforelse
@@ -82,17 +96,24 @@
     <div class="erp-card mt-6 overflow-hidden">
         <div class="border-b px-4 py-3 font-semibold">Questions</div>
         <table class="erp-table">
-            <thead><tr><th>#</th><th>Type</th><th>Question</th><th>Marks</th></tr></thead>
+            <thead><tr><th>#</th><th>Type</th><th>Question</th><th>Options</th><th>Marks</th></tr></thead>
             <tbody>
             @forelse ($exam->questions as $question)
                 <tr>
                     <td>{{ $question->sort_order }}</td>
                     <td>{{ $question->type }}</td>
                     <td>{{ $question->question_text }}</td>
+                    <td>
+                        @forelse ($question->options as $option)
+                            <div>{{ $option->label }}. {{ $option->option_text }} @if ($option->is_correct) (correct) @endif</div>
+                        @empty
+                            <span class="text-slate-500">{{ $question->type === 'mcq' ? 'Options missing' : '—' }}</span>
+                        @endforelse
+                    </td>
                     <td>{{ $question->marks }}</td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="py-6 text-center text-slate-500">No questions added.</td></tr>
+                <tr><td colspan="5" class="py-6 text-center text-slate-500">No questions added.</td></tr>
             @endforelse
             </tbody>
         </table>

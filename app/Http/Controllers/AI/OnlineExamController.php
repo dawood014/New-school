@@ -15,6 +15,8 @@ use App\Models\Subject;
 use App\Services\AI\ExamEvaluationService;
 use App\Services\AI\OpenAIService;
 use App\Services\AI\TeacherAssistantService;
+use App\Services\Import\SpreadsheetService;
+use App\Support\QuestionImportMapper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,14 +32,27 @@ class OnlineExamController extends Controller
 
         if ($request->user()->hasRole('teacher') && $request->user()->teacher) {
             $classIds = $this->teacherClassIds($request);
-            $query->whereIn('school_class_id', $classIds);
+            $query->whereIn('school_class_id', $classIds)->where('type', 'quiz');
+        }
+
+        $classes = SchoolClass::query()->orderBy('numeric_order');
+        $sections = Section::query()->orderBy('name');
+        $subjects = Subject::query()->orderBy('name');
+
+        if ($request->user()->hasRole('teacher') && $request->user()->teacher) {
+            $classIds = $this->teacherClassIds($request);
+            $subjectIds = $this->teacherSubjectIds($request);
+            $classes->whereIn('id', $classIds ?: [0]);
+            if ($subjectIds !== []) {
+                $subjects->whereIn('id', $subjectIds);
+            }
         }
 
         return view('ai.online-exams.index', [
             'exams' => $query->get(),
-            'classes' => SchoolClass::query()->orderBy('numeric_order')->get(),
-            'sections' => Section::query()->orderBy('name')->get(),
-            'subjects' => Subject::query()->orderBy('name')->get(),
+            'classes' => $classes->get(),
+            'sections' => $sections->get(),
+            'subjects' => $subjects->get(),
             'session' => AcademicSession::current(),
         ]);
     }
@@ -59,6 +74,11 @@ class OnlineExamController extends Controller
             'passing_marks' => ['required', 'numeric', 'min:0'],
             'type' => ['required', 'in:quiz,midterm,final,practice'],
         ]);
+
+        if ($request->user()->hasRole('teacher')) {
+            abort_unless($data['type'] === 'quiz', 403, 'Teachers can only create quizzes.');
+            $this->assertTeacherAssignment($request, (int) $data['school_class_id'], (int) $data['subject_id']);
+        }
 
         $exam = OnlineExam::query()->create($data + [
             'created_by' => $request->user()->id,
@@ -85,6 +105,7 @@ class OnlineExamController extends Controller
                 ->latest()
                 ->get(),
             'configured' => app(OpenAIService::class)->isConfigured(),
+            'canControl' => ! $request->user()->hasRole('teacher') && $request->user()->hasPermission('online_exams.manage'),
         ]);
     }
 
@@ -196,59 +217,68 @@ class OnlineExamController extends Controller
         abort_unless($onlineExam->status === 'draft', 422, 'Published examinations cannot be edited.');
 
         $request->validate([
-            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt,xlsx,xls'],
         ]);
 
-        $handle = fopen($request->file('file')->getRealPath(), 'r');
-        $header = fgetcsv($handle) ?: [];
-        $header = array_map(fn ($value) => strtolower(trim((string) $value)), $header);
+        $rows = app(SpreadsheetService::class)->read($request->file('file'));
         $imported = 0;
+        $failed = [];
 
-        while (($row = fgetcsv($handle)) !== false) {
-            $data = [];
-            foreach ($header as $index => $column) {
-                $data[$column] = $row[$index] ?? null;
-            }
-
-            $type = $data['type'] ?? 'mcq';
+        foreach ($rows as $row) {
+            $data = QuestionImportMapper::normalize($row['payload']);
+            $type = strtolower((string) ($data['type'] ?? 'mcq'));
             if (! in_array($type, ['mcq', 'true_false', 'short', 'long', 'fill_blank'], true) || blank($data['question_text'] ?? null)) {
+                $failed[] = 'Row '.$row['row_number'].': question text or type is missing.';
                 continue;
             }
+
+            if ($type === 'mcq') {
+                $errors = QuestionImportMapper::mcqErrors($data);
+                if ($errors !== []) {
+                    $failed[] = 'Row '.$row['row_number'].': '.$errors[0]['message'];
+                    continue;
+                }
+            }
+
+            $options = QuestionImportMapper::options($data);
+            $correct = $type === 'mcq' ? QuestionImportMapper::correctLabel($data, $options) : null;
 
             $question = $onlineExam->questions()->create([
                 'type' => $type,
                 'question_text' => $data['question_text'],
                 'marks' => $data['marks'] ?? 1,
-                'correct_answer' => $data['correct_answer'] ?? ($data['correct_option'] ?? null),
+                'correct_answer' => $data['correct_answer'] ?? ($correct ?: ($data['correct_option'] ?? null)),
                 'marking_criteria' => $data['marking_criteria'] ?? null,
                 'sort_order' => $onlineExam->questions()->count() + 1,
             ]);
 
             if ($type === 'mcq') {
-                foreach (['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'] as $label => $field) {
-                    if (filled($data[$field] ?? null)) {
-                        $question->options()->create([
-                            'label' => $label,
-                            'option_text' => $data[$field],
-                            'is_correct' => strtoupper((string) ($data['correct_option'] ?? '')) === $label,
-                        ]);
-                    }
+                foreach ($options as $label => $text) {
+                    $question->options()->create([
+                        'label' => $label,
+                        'option_text' => $text,
+                        'is_correct' => $correct === $label,
+                    ]);
                 }
             }
 
             if ($type === 'true_false') {
-                $correct = strtolower((string) ($data['correct_answer'] ?? 'true'));
-                $question->options()->create(['label' => 'True', 'option_text' => 'True', 'is_correct' => $correct === 'true']);
-                $question->options()->create(['label' => 'False', 'option_text' => 'False', 'is_correct' => $correct === 'false']);
+                $answer = strtolower((string) ($data['correct_answer'] ?? 'true'));
+                $question->options()->create(['label' => 'True', 'option_text' => 'True', 'is_correct' => $answer === 'true']);
+                $question->options()->create(['label' => 'False', 'option_text' => 'False', 'is_correct' => $answer === 'false']);
             }
 
             $imported++;
         }
 
-        fclose($handle);
         $this->refreshTotalMarks($onlineExam);
 
-        return back()->with('success', $imported.' question(s) imported from the CSV template.');
+        $message = $imported.' question(s) imported. '.$imported.' succeeded and '.count($failed).' failed.';
+        if ($failed !== []) {
+            return back()->with('success', $message)->with('error', implode(' ', array_slice($failed, 0, 5)));
+        }
+
+        return back()->with('success', $message);
     }
 
     public function generateQuestions(Request $request, OnlineExam $onlineExam, TeacherAssistantService $assistant): RedirectResponse
@@ -272,7 +302,7 @@ class OnlineExamController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Draft questions were saved to the question bank. Approve them in Teacher Assistant, then import them here.');
+        return back()->with('success', 'Draft questions were saved to the question bank. Submit them for Examination Controller approval, then import the approved questions here.');
     }
 
     public function publish(Request $request, OnlineExam $onlineExam): RedirectResponse
@@ -325,6 +355,9 @@ class OnlineExamController extends Controller
     public function publishResults(Request $request, OnlineExam $onlineExam): RedirectResponse
     {
         $this->authorizeExamStaff($request, $onlineExam);
+        if ($request->user()->hasRole('teacher')) {
+            abort_unless($onlineExam->type === 'quiz', 403, 'Teachers cannot publish official examination results.');
+        }
 
         $pending = OnlineExamResult::query()
             ->where('online_exam_id', $onlineExam->id)
@@ -362,7 +395,18 @@ class OnlineExamController extends Controller
             return;
         }
 
-        abort_unless(in_array($exam->school_class_id, $this->teacherClassIds($request), true), 403);
+        abort_unless($request->user()->hasRole('teacher') && $exam->type === 'quiz', 403, 'Teachers can only manage quizzes.');
+        abort_unless(in_array((int) $exam->school_class_id, $this->teacherClassIds($request), true), 403);
+    }
+
+    private function assertTeacherAssignment(Request $request, int $classId, int $subjectId): void
+    {
+        abort_unless(in_array($classId, $this->teacherClassIds($request), true), 403);
+
+        $subjectIds = $this->teacherSubjectIds($request);
+        if ($subjectIds !== []) {
+            abort_unless(in_array($subjectId, $subjectIds, true), 403, 'Teachers can only use their assigned subjects.');
+        }
     }
 
     private function teacherClassIds(Request $request): array
@@ -376,5 +420,20 @@ class OnlineExamController extends Controller
         $taught = \Illuminate\Support\Facades\DB::table('class_subject')->where('teacher_id', $teacher->id)->pluck('school_class_id');
 
         return $classIds->merge($taught)->unique()->map(fn ($id) => (int) $id)->all();
+    }
+
+    private function teacherSubjectIds(Request $request): array
+    {
+        $teacher = $request->user()->teacher;
+        if (! $teacher) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('class_subject')
+            ->where('teacher_id', $teacher->id)
+            ->pluck('subject_id')
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

@@ -4,7 +4,7 @@
         if (! empty($action['permission']) && ! auth()->user()->hasPermission($action['permission'])) {
             return false;
         }
-        if (! empty($action['show']) && $action['show'] === false) {
+        if (array_key_exists('show', $action) && $action['show'] === false) {
             return false;
         }
 

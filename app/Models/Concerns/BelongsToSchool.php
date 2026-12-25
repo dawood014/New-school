@@ -57,6 +57,8 @@ trait BelongsToSchool
             'purchase_order_id' => 'purchase_orders',
             'biometric_device_id' => 'biometric_devices',
             'school_event_id' => 'school_events',
+            'question_bank_id' => 'question_banks',
+            'online_exam_question_id' => 'online_exam_questions',
         ];
 
         foreach ($lookups as $foreignKey => $table) {

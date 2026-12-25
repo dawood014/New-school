@@ -18,7 +18,11 @@ class EnsureUserHasPermission
 
         $user->loadMissing('role.permissions');
 
-        if (! $user->hasPermission($permission)) {
+        $allowed = collect(explode('|', $permission))
+            ->filter()
+            ->contains(fn (string $item) => $user->hasPermission($item));
+
+        if (! $allowed) {
             abort(403, 'You do not have permission to perform this action.');
         }
 

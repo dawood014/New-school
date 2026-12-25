@@ -47,7 +47,8 @@ class SidebarMenu
             self::link('timetable.index', 'Timetable', 'timetable.*', 'clock', 'timetable.view'),
             self::link('homework.index', 'Homework', 'homework.*', 'clipboard', 'homework.view'),
             self::link('exams.index', 'Examinations', 'exams.*', 'file', 'exams.manage'),
-            self::link('online-exams.index', 'Online Examinations', 'online-exams.*', 'monitor', 'online_exams.manage'),
+            self::link('online-exams.index', 'Online Examinations', 'online-exams.*', 'monitor', ['online_exams.manage', 'online_exams.quiz']),
+            self::link('question-bank.reviews', 'Question Bank Review', 'question-bank.*', 'file', 'online_exams.manage'),
             self::link('my-exams.index', 'My Online Exams', 'my-exams.*', 'monitor', 'online_exams.take', ['student']),
         ]);
 
@@ -101,7 +102,8 @@ class SidebarMenu
         ]);
 
         $items[] = self::group('reports', 'Reports & Analytics', 'chart', [
-            self::link('reports.index', 'General Reports', 'reports.*', 'file', 'reports.view'),
+            self::link('reports.index', 'General Reports', 'reports.index', 'file', 'reports.view'),
+            self::link('reports.teacher-attendance', 'Teacher Attendance Report', 'reports.teacher-attendance*', 'check', 'attendance.manage', ['super_admin', 'school_admin', 'principal']),
             self::link('ai.analytics', 'Student Analytics', 'ai.analytics', 'chart', 'ai.analytics'),
             self::link('ai.reports', 'Report Generation', 'ai.reports*', 'file', 'ai.reports'),
         ]);
@@ -190,8 +192,12 @@ class SidebarMenu
             return null;
         }
 
-        if (! empty($item['permission']) && ! $user->hasPermission($item['permission'])) {
-            return null;
+        if (! empty($item['permission'])) {
+            $permissions = (array) $item['permission'];
+            $allowed = collect($permissions)->contains(fn ($permission) => $user->hasPermission($permission));
+            if (! $allowed) {
+                return null;
+            }
         }
 
         if (! empty($item['route']) && ! Route::has($item['route'])) {
@@ -219,7 +225,7 @@ class SidebarMenu
         string $label,
         string|array $match,
         string $icon,
-        ?string $permission = null,
+        string|array|null $permission = null,
         ?array $roles = null,
     ): array {
         return [

@@ -142,26 +142,28 @@ class ModuleCatalog
             'questions' => [
                 'label' => 'Examination Questions',
                 'permission' => 'online_exams.manage',
-                'headings' => ['class', 'subject', 'type', 'question_text', 'marks', 'correct_answer', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'difficulty', 'topic'],
+                'headings' => ['class', 'subject', 'type', 'question_text', 'marks', 'correct_answer', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'difficulty', 'topic', 'explanation'],
                 'required' => ['class', 'subject', 'type', 'question_text'],
                 'examples' => [
-                    ['Grade 5', 'Mathematics', 'mcq', 'What is 2 + 2?', '1', '4', '3', '4', '5', '6', 'B', 'easy', 'Addition'],
+                    ['Grade 5', 'Mathematics', 'mcq', 'What is 2 + 2?', '1', '4', '3', '4', '5', '6', 'B', 'easy', 'Addition', 'Two plus two equals four.'],
                 ],
                 'instructions' => [
-                    'Imported questions are saved to the question bank as drafts for teacher approval.',
+                    'Imported questions are saved to the question bank as drafts for Examination Controller review.',
+                    'MCQ rows must include option_a, option_b, option_c, option_d, and a correct option or matching answer.',
                     'Type: mcq, true_false, short, long, fill_blank. Class and subject must already exist.',
                 ],
             ],
             'question_bank' => [
                 'label' => 'Question Bank',
                 'permission' => 'ai.teacher',
-                'headings' => ['class', 'subject', 'type', 'question_text', 'marks', 'correct_answer', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'difficulty', 'topic'],
+                'headings' => ['class', 'subject', 'type', 'question_text', 'marks', 'correct_answer', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'difficulty', 'topic', 'explanation'],
                 'required' => ['class', 'subject', 'type', 'question_text'],
                 'examples' => [
-                    ['Grade 5', 'Mathematics', 'mcq', 'What is 5 + 7?', '1', '12', '10', '12', '13', '14', 'B', 'easy', 'Addition'],
+                    ['Grade 5', 'Mathematics', 'mcq', 'What is 5 + 7?', '1', '12', '10', '12', '13', '14', 'B', 'easy', 'Addition', 'Five plus seven equals twelve.'],
                 ],
                 'instructions' => [
-                    'Questions are imported as drafts. Approve them before reuse in online examinations.',
+                    'Questions are imported as drafts. Submit them to the Examination Controller before official examinations.',
+                    'MCQ rows must include option_a, option_b, option_c, option_d, and a correct option or matching answer.',
                     'Class and subject must already exist.',
                 ],
             ],

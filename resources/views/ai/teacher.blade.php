@@ -111,58 +111,97 @@
         </div>
     </div>
 
-    <div class="mt-6 mb-3 flex justify-end"><x-import-toolbar module="question_bank" /></div>
+    <div class="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+        @if ($canReview)
+            <a class="erp-btn-secondary" href="{{ route('question-bank.reviews') }}">Open Examination Controller review</a>
+        @else
+            <p class="text-sm text-slate-500">Create questions, then submit the question bank to the Examination Controller. Approval and rejection status appears below.</p>
+        @endif
+        <x-import-toolbar module="question_bank" />
+    </div>
+    <form id="submit-bank" method="POST" action="{{ route('ai.teacher.questions.submit') }}">
+        @csrf
+    </form>
     <div class="erp-card overflow-hidden">
-        <div class="border-b px-4 py-3 font-semibold">Question bank</div>
-        <table class="erp-table">
-            <thead><tr><th>Question</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-            @foreach ($questions as $question)
-                <tr>
-                    <td>{{ \Illuminate\Support\Str::limit($question->question_text, 80) }}</td>
-                    <td>{{ $question->type }}</td>
-                    <td>{{ ucfirst($question->status) }}</td>
-                    <td class="text-right">
-                        <x-action-menu :actions="[
-                            ['label' => 'View / Edit', 'url' => route('ai.teacher').'#question-'.$question->id, 'icon' => '👁'],
-                            ['label' => 'Approve', 'url' => route('ai.teacher.questions.approve', $question), 'method' => 'POST', 'icon' => '✔', 'show' => $question->status !== 'approved', 'confirm' => 'Approve this question for reuse?'],
-                            ['label' => 'Delete', 'url' => route('ai.teacher.questions.destroy', $question), 'method' => 'DELETE', 'icon' => '🗑', 'danger' => true, 'confirm' => 'Delete this question from the bank?'],
-                        ]" />
-                    </td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        <div class="divide-y">
-            @forelse ($questions as $question)
-                <div class="p-4" id="question-{{ $question->id }}">
-                    <form method="POST" action="{{ route('ai.teacher.questions.update', $question) }}" class="space-y-2">
-                        @csrf
-                        @method('PUT')
-                        <p class="text-xs uppercase text-slate-500">{{ $question->type }} · {{ $question->difficulty }} · {{ $question->status }} · {{ $question->subject?->name }} · {{ $question->schoolClass?->name }}</p>
-                        <textarea class="erp-input" name="question_text">{{ $question->question_text }}</textarea>
-                        <input class="erp-input" name="correct_answer" value="{{ $question->correct_answer }}" placeholder="Correct answer">
-                        <input class="erp-input" name="explanation" value="{{ $question->explanation }}" placeholder="Explanation">
-                        @if ($question->options->isNotEmpty())
-                            <ul class="text-sm text-slate-600">
-                                @foreach ($question->options as $option)
-                                    <li>{{ $option->label }}. {{ $option->option_text }} @if($option->is_correct) (correct) @endif</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        <div class="flex gap-3">
-                            <button class="erp-btn-secondary">Save edits</button>
-                        </div>
-                    </form>
-                    @if ($question->status !== 'approved')
-                        <form method="POST" action="{{ route('ai.teacher.questions.approve', $question) }}" class="mt-2">@csrf<button class="text-blue-600">Approve for reuse</button></form>
-                    @endif
-                </div>
-            @empty
-                <p class="p-6 text-sm text-slate-500">No questions in the bank yet.</p>
-            @endforelse
-        </div>
-        <div class="px-4 py-3">{{ $questions->links() }}</div>
+            <div class="flex items-center justify-between border-b px-4 py-3">
+                <span class="font-semibold">Question bank</span>
+                <button class="erp-btn" type="submit" form="submit-bank">Submit selected to Examination Controller</button>
+            </div>
+            <table class="erp-table">
+                <thead><tr><th></th><th>Question</th><th>Options</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach ($questions as $question)
+                    <tr>
+                        <td>
+                            @if (in_array($question->status, ['draft', 'rejected'], true))
+                                <input type="checkbox" form="submit-bank" name="question_ids[]" value="{{ $question->id }}">
+                            @endif
+                        </td>
+                        <td>
+                            {{ \Illuminate\Support\Str::limit($question->question_text, 80) }}
+                            @if ($question->status === 'rejected' && $question->review_remarks)
+                                <p class="mt-1 text-xs text-red-600">Rejected: {{ $question->review_remarks }}</p>
+                            @endif
+                        </td>
+                        <td class="text-sm text-slate-600">
+                            @forelse ($question->options as $option)
+                                <div>{{ $option->label }}. {{ $option->option_text }}</div>
+                            @empty
+                                {{ $question->type === 'mcq' ? 'Options missing' : '—' }}
+                            @endforelse
+                        </td>
+                        <td>{{ $question->type }}</td>
+                        <td>{{ ucfirst($question->status) }}</td>
+                        <td class="text-right">
+                            <x-action-menu :actions="[
+                                ['label' => 'View / Edit', 'url' => route('ai.teacher').'#question-'.$question->id, 'icon' => '👁'],
+                                ['label' => 'Approve', 'url' => route('ai.teacher.questions.approve', $question), 'method' => 'POST', 'icon' => '✔', 'show' => $canReview && $question->status !== 'approved', 'confirm' => 'Approve this question for official examinations?'],
+                                ['label' => 'Delete', 'url' => route('ai.teacher.questions.destroy', $question), 'method' => 'DELETE', 'icon' => '🗑', 'danger' => true, 'confirm' => 'Delete this question from the bank?'],
+                            ]" />
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+    </div>
+    <div class="erp-card mt-4 overflow-hidden">
+            <div class="divide-y">
+                @forelse ($questions as $question)
+                    <div class="p-4" id="question-{{ $question->id }}">
+                        <form method="POST" action="{{ route('ai.teacher.questions.update', $question) }}" class="space-y-2">
+                            @csrf
+                            @method('PUT')
+                            <p class="text-xs uppercase text-slate-500">{{ $question->type }} · {{ $question->difficulty }} · {{ $question->status }} · {{ $question->subject?->name }} · {{ $question->schoolClass?->name }}</p>
+                            <textarea class="erp-input" name="question_text">{{ $question->question_text }}</textarea>
+                            <input class="erp-input" name="correct_answer" value="{{ $question->correct_answer }}" placeholder="Correct answer">
+                            <input class="erp-input" name="explanation" value="{{ $question->explanation }}" placeholder="Explanation">
+                            @if ($question->options->isNotEmpty())
+                                <ul class="text-sm text-slate-600">
+                                    @foreach ($question->options as $option)
+                                        <li>{{ $option->label }}. {{ $option->option_text }} @if($option->is_correct) (correct) @endif</li>
+                                    @endforeach
+                                </ul>
+                            @elseif ($question->type === 'mcq')
+                                <p class="text-sm text-red-600">Options A, B, C, and D are missing for this MCQ.</p>
+                            @endif
+                            @if ($question->reviews->isNotEmpty())
+                                <div class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+                                    <p class="font-medium">Approval history</p>
+                                    @foreach ($question->reviews as $review)
+                                        <p>{{ optional($review->submitted_at)->format('d M Y H:i') }} · {{ ucfirst($review->status) }} · {{ $review->reviewer?->name ?? 'Pending review' }} · {{ $review->remarks ?: 'No remarks' }}</p>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="flex gap-3">
+                                <button class="erp-btn-secondary">Save edits</button>
+                            </div>
+                        </form>
+                    </div>
+                @empty
+                    <p class="p-6 text-sm text-slate-500">No questions in the bank yet.</p>
+                @endforelse
+            </div>
+            <div class="px-4 py-3">{{ $questions->links() }}</div>
     </div>
 @endsection
 

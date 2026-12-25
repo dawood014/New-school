@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Teacher extends Model
@@ -40,6 +41,11 @@ class Teacher extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(StaffAttendance::class);
+    }
+
+    public function hrEmployee(): HasOne
+    {
+        return $this->hasOne(HrEmployee::class);
     }
 
     public function fullName(): string

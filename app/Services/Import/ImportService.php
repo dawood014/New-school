@@ -21,6 +21,7 @@ use App\Models\TimetableSlot;
 use App\Models\User;
 use App\Services\FeeService;
 use App\Services\TimetableService;
+use App\Support\QuestionImportMapper;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -55,11 +56,14 @@ class ImportService
 
         $seen = [];
         foreach ($rows as $row) {
-            $result = $this->validateRow($module, $row['payload'], $seen, $strategy);
+            $payload = in_array($module, ['questions', 'question_bank'], true)
+                ? QuestionImportMapper::normalize($row['payload'])
+                : $row['payload'];
+            $result = $this->validateRow($module, $payload, $seen, $strategy);
             ImportRow::query()->create([
                 'import_batch_id' => $batch->id,
                 'row_number' => $row['row_number'],
-                'payload' => $row['payload'],
+                'payload' => $payload,
                 'status' => $result['status'],
                 'action' => $result['action'],
                 'errors' => $result['errors'],
@@ -335,6 +339,11 @@ class ImportService
             }
             if ($this->value($payload, 'type') !== '' && ! in_array(strtolower($this->value($payload, 'type')), ['mcq', 'true_false', 'short', 'long', 'fill_blank'], true)) {
                 $errors[] = ['field' => 'type', 'message' => 'Invalid question type'];
+            }
+            if (strtolower($this->value($payload, 'type')) === 'mcq') {
+                foreach (QuestionImportMapper::mcqErrors($payload) as $error) {
+                    $errors[] = $error;
+                }
             }
             $key = 'question:'.md5(strtolower($this->value($payload, 'question_text')).'|'.$this->value($payload, 'class').'|'.$this->value($payload, 'subject'));
             $duplicate = isset($seen[$key]) || QuestionBank::query()->where('question_text', $this->value($payload, 'question_text'))->exists();
@@ -683,6 +692,7 @@ class ImportService
 
     private function importQuestion(array $payload, bool $update): void
     {
+        $payload = QuestionImportMapper::normalize($payload);
         $class = $this->findClass($this->value($payload, 'class'));
         $subject = $this->findSubject($this->value($payload, 'subject'));
         $existing = QuestionBank::query()->where('question_text', $this->value($payload, 'question_text'))->first();
@@ -690,16 +700,28 @@ class ImportService
             throw new \RuntimeException('Duplicate question text');
         }
 
+        $type = strtolower($this->value($payload, 'type'));
+        $options = QuestionImportMapper::options($payload);
+        $correct = $type === 'mcq' ? QuestionImportMapper::correctLabel($payload, $options) : null;
+
+        if ($type === 'mcq') {
+            $errors = QuestionImportMapper::mcqErrors($payload);
+            if ($errors !== []) {
+                throw new \RuntimeException($errors[0]['message']);
+            }
+        }
+
         $data = [
             'created_by' => auth()->id(),
             'school_class_id' => $class?->id,
             'subject_id' => $subject?->id,
             'topic' => $this->value($payload, 'topic') ?: null,
-            'type' => strtolower($this->value($payload, 'type')),
+            'type' => $type,
             'difficulty' => strtolower($this->value($payload, 'difficulty') ?: 'medium'),
             'marks' => (float) ($this->value($payload, 'marks') ?: 1),
             'question_text' => $this->value($payload, 'question_text'),
-            'correct_answer' => $this->value($payload, 'correct_answer') ?: $this->value($payload, 'correct_option') ?: null,
+            'correct_answer' => $this->value($payload, 'correct_answer') ?: $correct ?: $this->value($payload, 'correct_option') ?: null,
+            'explanation' => $this->value($payload, 'explanation') ?: null,
             'status' => 'draft',
             'source' => 'import',
         ];
@@ -710,16 +732,20 @@ class ImportService
             $question->options()->delete();
         }
 
-        if ($data['type'] === 'mcq') {
-            foreach (['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'] as $label => $field) {
-                if ($this->value($payload, $field) !== '') {
-                    $question->options()->create([
-                        'label' => $label,
-                        'option_text' => $this->value($payload, $field),
-                        'is_correct' => strtoupper($this->value($payload, 'correct_option')) === $label,
-                    ]);
-                }
+        if ($type === 'mcq') {
+            foreach ($options as $label => $text) {
+                $question->options()->create([
+                    'label' => $label,
+                    'option_text' => $text,
+                    'is_correct' => $correct === $label,
+                ]);
             }
+        }
+
+        if ($type === 'true_false') {
+            $answer = strtolower($this->value($payload, 'correct_answer') ?: 'true');
+            $question->options()->create(['label' => 'True', 'option_text' => 'True', 'is_correct' => $answer === 'true']);
+            $question->options()->create(['label' => 'False', 'option_text' => 'False', 'is_correct' => $answer === 'false']);
         }
     }
 

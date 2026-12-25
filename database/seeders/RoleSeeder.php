@@ -49,7 +49,7 @@ class RoleSeeder extends Seeder
             'teacher' => [
                 'dashboard.view', 'students.view', 'attendance.view', 'attendance.manage',
                 'exams.view', 'exams.manage', 'timetable.view', 'homework.view', 'homework.manage', 'notices.view',
-                'ai.assistant', 'ai.teacher', 'ai.analytics', 'online_exams.manage', 'imports.history',
+                'ai.assistant', 'ai.teacher', 'ai.analytics', 'online_exams.quiz', 'imports.history',
                 'communication.use', 'discipline.view', 'events.view',
             ],
             'examination_controller' => [

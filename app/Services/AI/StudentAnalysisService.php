@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use App\Models\Attendance;
 use App\Models\ExamResult;
 use App\Models\Mark;
 use App\Models\Student;
@@ -44,6 +45,13 @@ class StudentAnalysisService
             ->orderBy('id')
             ->get();
 
+        $attendanceRows = Attendance::query()
+            ->where('student_id', $student->id)
+            ->orderByDesc('attendance_date')
+            ->get();
+        $attendanceTotal = $attendanceRows->count();
+        $attendancePresent = $attendanceRows->whereIn('status', ['present', 'late'])->count();
+
         $weak = $subjects->filter(fn ($row) => $row['average'] < 50)->keys()->values();
         $strong = $subjects->filter(fn ($row) => $row['average'] >= 75)->keys()->values();
         $needsSupport = $results->contains(fn (ExamResult $result) => (float) $result->percentage < 50)
@@ -63,7 +71,21 @@ class StudentAnalysisService
                 'exam' => $result->examination?->name,
                 'percentage' => (float) $result->percentage,
                 'grade' => $result->grade,
+                'status' => $result->status,
             ]),
+            'attendance' => [
+                'total' => $attendanceTotal,
+                'present' => $attendanceRows->where('status', 'present')->count(),
+                'absent' => $attendanceRows->where('status', 'absent')->count(),
+                'late' => $attendanceRows->where('status', 'late')->count(),
+                'leave' => $attendanceRows->where('status', 'leave')->count(),
+                'percentage' => $attendanceTotal > 0 ? round(($attendancePresent / $attendanceTotal) * 100, 2) : 0,
+                'recent' => $attendanceRows->take(8)->map(fn (Attendance $row) => [
+                    'date' => optional($row->attendance_date)->format('d M Y'),
+                    'status' => $row->status,
+                    'remarks' => $row->remarks,
+                ])->values(),
+            ],
             'weak_subjects' => $weak,
             'strong_subjects' => $strong,
             'needs_support' => $needsSupport,
